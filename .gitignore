@@ -1,0 +1,25 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+test-results/
+playwright-report/
+.local/
+runtime/
+node_modules/
+.expo/
+android/.gradle/
+android/app/build/
+ios/Pods/
+ios/build/
+*.keystore
+*.jks
+local.properties
+dist/
+build/
