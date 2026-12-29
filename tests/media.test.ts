@@ -25,6 +25,8 @@ test('rejects scans that fail or return threats and re-encodes clean images', as
   process.env.CLAM_HOST = '127.0.0.1'
   try {
     await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 400 })
+    response = 'scan unavailable ERROR\0'
+    await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 503 })
     response = 'stream: OK\0'
     await expect(screen('data:image/jpeg;base64,AAAA', address.port)).rejects.toMatchObject({
       statusCode: 400,
@@ -32,6 +34,28 @@ test('rejects scans that fail or return threats and re-encodes clean images', as
     await expect(screen(data.replace('webp', 'png'), address.port)).rejects.toMatchObject({
       statusCode: 400,
     })
+    const png = await sharp({
+      create: { width: 1850, height: 18, channels: 3, background: 'blue' },
+    })
+      .png()
+      .withMetadata()
+      .toBuffer()
+    const upload = (bytes: Buffer) =>
+      screen('data:image/png;base64,' + bytes.toString('base64'), address.port)
+    const compressed = await upload(png)
+    const meta = await sharp(compressed).metadata()
+    expect(meta.width).toBe(1600)
+    expect(meta.exif).toBeUndefined()
+    expect(compressed.length).toBeLessThan(2000000)
+    await expect(upload(Buffer.concat([png, Buffer.from('extra')]))).rejects.toMatchObject({
+      statusCode: 400,
+    })
+    await expect(
+      upload(Buffer.concat([png.subarray(0, 12), png.subarray(-12)])),
+    ).rejects.toMatchObject({ statusCode: 400 })
+    const jpeg = await sharp(png).jpeg().toBuffer()
+    await screen('data:image/jpeg;base64,' + jpeg.toString('base64'), address.port)
+    await expect(screen(data + '=', address.port)).rejects.toMatchObject({ statusCode: 400 })
     const clean = await screen(data, address.port)
     expect((await sharp(clean).metadata()).format).toBe('webp')
   } finally {
