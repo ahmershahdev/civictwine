@@ -77,6 +77,7 @@ function Neighborhood() {
   const [demo, setDemo] = useState<number>()
   const busy = useRef(false)
   const current = home?.groups.find((g) => g.id === group && g.status === 'member')
+  const unread = [...new Set(board?.notices?.filter((n) => !n.seen).map((n) => n.body))].slice(0, 3)
   const person = (id: number) => board?.people.find((p) => p.id === id)
   const clear = async () => {
     if (home) await SecureStore.deleteItemAsync(draftKey(home.me.id))
@@ -161,6 +162,10 @@ function Neighborhood() {
   }, [])
   useEffect(() => {
     if (!link || !home || pending) return
+    if (!link.startsWith('civictwine:')) {
+      setLink(undefined)
+      return
+    }
     const target = destination(link)
     setLink(undefined)
     if (!target || !home.groups.some((g) => g.id === target.group && g.status === 'member')) {
@@ -471,14 +476,14 @@ function Neighborhood() {
                       )}
                     </View>
                   ))}
-                  {board?.notices
-                    ?.filter((n) => !n.seen)
-                    .slice(0, 3)
-                    .map((n) => (
-                      <View key={n.id} style={card}>
-                        {copy(n.body)}
-                      </View>
-                    ))}
+                  {unread.length > 0 && (
+                    <View style={card}>
+                      {note('Recent updates')}
+                      {unread.map((body) => (
+                        <View key={body}>{copy(body)}</View>
+                      ))}
+                    </View>
+                  )}
                   {drafts
                     .filter((d) => d.group === group)
                     .map((d) => (

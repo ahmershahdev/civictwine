@@ -1,4 +1,4 @@
-import { Alert } from 'react-native'
+import { Alert, Linking } from 'react-native'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react-native'
 import * as SecureStore from 'expo-secure-store'
 import { destination, flush, store, load } from './src/client'
@@ -30,6 +30,7 @@ const draft: Draft = {
 }
 beforeEach(() => {
   jest.clearAllMocks()
+  jest.mocked(Linking.getInitialURL).mockResolvedValue(null)
 })
 test('only accepts group links to known native screens', () => {
   expect(destination('civictwine://groups/13/events')).toEqual({ group: 13, tab: 'Events' })
@@ -76,6 +77,7 @@ test('bounds offline drafts and restores saved text', async () => {
   expect(await load(1)).toEqual([draft])
 })
 test('a returning member can browse, coordinate, chat and decline device permissions', async () => {
+  jest.mocked(Linking.getInitialURL).mockResolvedValueOnce('exp://127.0.0.1:8092')
   const me = { name: 'Resident', id: 1, username: 'mintfox37' },
     friend = { name: 'Neighbor', id: 2, avatar: '/neighbor0.webp' }
   const home = {
@@ -100,7 +102,11 @@ test('a returning member can browse, coordinate, chat and decline device permiss
         reason: 'Possible personal information request',
       },
     ],
-    notices: [{ id: 23, body: 'A reviewer published your post.', seen: false }],
+    notices: [
+      { id: 23, body: 'A reviewer published your post.', seen: false },
+      { id: 22, body: 'A reviewer published your post.', seen: false },
+      { id: 21, body: 'Old notice', seen: true },
+    ],
     people: [me, friend],
     posts: [
       {
@@ -148,6 +154,8 @@ test('a returning member can browse, coordinate, chat and decline device permiss
     await waitFor(() => expect(screen.getByText(label)).toBeEnabled())
     fireEvent.press(screen.getByText(label))
   }
+  expect(screen.queryByText('That group is unavailable.')).toBeNull()
+  expect(screen.queryByText('Old notice')).toBeNull()
   expect(screen.getByText('Waiting for review')).toBeTruthy()
   expect(screen.getByText('A reviewer published your post.')).toBeTruthy()
   const confirm = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
