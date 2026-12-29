@@ -452,7 +452,9 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
                 onChange={(e) => search(e.target.value)}
               />
             </label>
-            <button className="link">Search</button>
+            <button type="submit" className="link">
+              Search
+            </button>
           </form>
           {nav}
         </Dialog>

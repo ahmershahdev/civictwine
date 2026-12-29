@@ -88,7 +88,7 @@ export function Composer({
             name="body"
             required
             maxLength={2000}
-            autoFocus={!photo}
+            data-initial-focus={!photo}
             placeholder="What’s happening nearby?"
           />
         </label>
@@ -104,7 +104,7 @@ export function Composer({
           Photo (optional)
           <input
             type="file"
-            autoFocus={photo}
+            data-initial-focus={photo}
             accept="image/jpeg,image/webp,image/png"
             onChange={(e) => attach(e.target.files?.[0])}
           />

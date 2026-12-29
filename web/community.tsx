@@ -151,7 +151,7 @@ export function Settings({ v }: { v: View }) {
           <Select
             defaultValue={document.documentElement.dataset.theme}
             onChange={(e) => {
-              const theme = e.currentTarget.value
+              const theme = e.currentTarget.value === 'dark' ? 'dark' : 'light'
               document.documentElement.dataset.theme = theme
               localStorage.setItem('theme', theme)
             }}

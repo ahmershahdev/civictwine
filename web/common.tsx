@@ -127,6 +127,7 @@ export function Dialog({
     const el = ref.current!
     const previous = document.activeElement
     el.showModal()
+    el.querySelector<HTMLElement>('[data-initial-focus="true"]')?.focus()
     return () => {
       el.close()
       if (previous instanceof HTMLElement) previous.focus()
@@ -184,7 +185,7 @@ export function Form({
           {error}
         </p>
       )}
-      <button className={'primary ' + (danger ? 'danger' : '')} disabled={busy}>
+      <button type="submit" className={'primary ' + (danger ? 'danger' : '')} disabled={busy}>
         {busy ? <LoaderCircle className="animate-spin" /> : null}
         {label}
       </button>
