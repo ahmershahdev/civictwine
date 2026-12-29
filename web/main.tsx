@@ -58,7 +58,11 @@ function Login({ config, ready }: { config: Config; ready: () => void }) {
             <Form
               label="Verify"
               submit={async (f) => {
-                await api('verify', { challenge: pending.challenge, code: f.code })
+                await api('verify', {
+                  challenge: pending.challenge,
+                  code: f.code,
+                  factor: f.factor,
+                })
                 ready()
               }}
             >
@@ -72,6 +76,13 @@ function Login({ config, ready }: { config: Config; ready: () => void }) {
                   pattern="[0-9]{8}"
                 />
               </label>
+              {mode !== 'register' && (
+                <label>
+                  Authenticator or recovery code
+                  <input name="factor" maxLength={24} autoComplete="off" />
+                  <small>Leave blank if you haven’t set up an authenticator.</small>
+                </label>
+              )}
             </Form>
             <button className="link" onClick={() => setPending(undefined)}>
               Start over

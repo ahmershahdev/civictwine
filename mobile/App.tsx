@@ -68,6 +68,7 @@ function Neighborhood() {
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState(''),
     [challenge, setChallenge] = useState(''),
+    [factor, setFactor] = useState(''),
     [code, setCode] = useState('')
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login')
   const [displayName, setDisplayName] = useState('')
@@ -134,6 +135,7 @@ function Neighborhood() {
     setPassword('')
     setChallenge('')
     setCode('')
+    setFactor('')
     await refresh(s)
   }
   useEffect(() => {
@@ -326,12 +328,19 @@ function Neighborhood() {
               {challenge ? (
                 <>
                   {field('Eight-digit code', code, setCode)}
+                  {mode !== 'register' &&
+                    field('Authenticator or recovery code if enabled', factor, setFactor, true)}
                   {button(
                     'Verify',
                     async () =>
                       login(
-                        (await request<{ token: string }>('verify', undefined, { challenge, code }))
-                          .token,
+                        (
+                          await request<{ token: string }>('verify', undefined, {
+                            challenge,
+                            code,
+                            factor,
+                          })
+                        ).token,
                       ),
                     true,
                   )}

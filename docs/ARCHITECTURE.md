@@ -87,7 +87,8 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 | Method and resource | Purpose |
 | --- | --- |
 | GET config, POST demo | Discover isolated fixture profiles and start a demo session. The demo entry point is disabled outside demo mode. |
-| POST challenge, verify, logout | Begin registration, sign-in or reset, exchange a single-use email code, revoke the current session |
+| POST challenge, verify, logout | Begin registration, sign-in or reset, exchange a single-use email code and any required second factor, revoke the current session |
+| POST authenticator | Prepare a session-bound secret with the current password, enable with a fresh code, or disable with the password and a second factor |
 | GET home | Signed-in profile, blocked accounts and visible communities |
 | POST groups, redeem, profile, device | Create a group, redeem an invitation, edit a profile or register a device token |
 | GET export, POST delete | Export account records as JSON or anonymize the account with explicit confirmation |
@@ -97,6 +98,12 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 | POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
 
 For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
+
+## Authenticator recovery
+
+Registered residents can enable a time-based authenticator in browser settings. Enrollment requires the current password. The API seals each random seed with AES-GCM using a dedicated server key and the user ID as associated data. Redis holds an encrypted setup value for five minutes. A fresh code confirms enrollment, which issues eight single-use recovery codes. The database stores their hashes. Only the signed-in user sees the original codes at setup.
+
+The [OTPAuth](https://github.com/hectorm/otpauth) library checks six digits within one 30-second interval on either side of the server clock. The server locks the account before checking monotonic time steps or consuming a recovery code. Password reset and sign-in use the same factor checks. Reset and session issuance share a transaction. Changes to enrollment revoke other sessions. Keep the encryption key separate from database backups and recover it before starting a restore. The application has no operator bypass for a lost authenticator and exhausted recovery codes.
 
 ## Operations
 

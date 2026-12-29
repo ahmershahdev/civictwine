@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { TOTP } from 'otpauth'
 test.afterEach(async ({ page }, info) => {
   if (process.env.WEB_COVERAGE === '1') {
     const coverage = await page.evaluate(
@@ -193,6 +194,44 @@ test('a missed private message is recovered once on reconnect', async ({
     .getByRole('button', { name: /Lily Chen/ })
     .click()
   await expect(page.getByRole('log').getByText(body)).toHaveCount(1)
+})
+test('a registered resident can enable an authenticator and use a recovery code', async ({
+  page,
+}, info) => {
+  const password = randomUUID()
+  const email = randomUUID() + '@example.org'
+  await page.goto('/')
+  const main = page.getByRole('main')
+  const settings = page.getByRole('navigation').getByRole('button', { name: 'Settings' })
+  await settings.click()
+  await main.getByText('Sign out').click()
+  await main.getByText('Create account').click()
+  await main.getByLabel('Display name').fill('Test resident')
+  await main.getByLabel('Email').fill(email)
+  await main.getByLabel('New password').fill(password)
+  await main.getByText('Continue').click()
+  const localCode = await main.getByText(/Local demo code/).innerText()
+  await main.getByLabel('Verification code').fill(localCode.slice(-8))
+  await main.getByRole('button', { name: 'Verify' }).click()
+  await settings.click()
+  await main.getByText('Set up authenticator').click()
+  const dialog = page.getByRole('dialog')
+  if (info.project.name === 'chromium')
+    await page.screenshot({ path: 'test-results/authenticator.png', animations: 'disabled' })
+  await dialog.getByLabel('Current password').fill(password)
+  await dialog.getByText('Continue').click()
+  const secret = await dialog.getByLabel('Setup key').inputValue()
+  await dialog.getByLabel('Six-digit authenticator code').fill(new TOTP({ secret }).generate())
+  await dialog.getByRole('button', { name: 'Verify and enable' }).click()
+  const codes = dialog.locator('p.font-mono')
+  await expect(codes).toHaveCount(8)
+  const recovery = await codes.first().innerText()
+  await dialog.getByText('I saved the codes').click()
+  await main.getByText('Disable authenticator').click()
+  await dialog.getByLabel('Current password').fill(password)
+  await dialog.getByLabel('Authenticator or recovery code').fill(recovery)
+  await dialog.getByRole('button', { name: 'Disable authenticator' }).click()
+  await expect(main.getByText('Set up authenticator')).toBeVisible()
 })
 test('small screens and menu', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
