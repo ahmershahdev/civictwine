@@ -5,13 +5,13 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Final local check | Outcome |
 | --- | --- |
 | TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
-| Vitest domain, integration and media tests | 39 passed |
+| Vitest domain, integration and media tests | 51 passed |
 | Native Jest component and adapter tests | 6 passed |
-| Playwright desktop, narrow menu and manager flows | 27 passed across Chromium, Firefox and WebKit |
-| Branch coverage across 30 application modules | 870 of 1,175 branches, 74.04% |
-| Lines, statements and functions | 78.13%, 77.27% and 69.11% respectively |
+| Playwright desktop, narrow menu and manager flows | 30 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 32 application modules | 991 of 1,264 branches, 78.4% |
+| Lines, statements and functions | 83.48%, 82.58% and 71.97% respectively |
 
-The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after the moderation and spam controls. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
+The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after adding independent review. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. A clean-schema test covers migration, repeat seeding and checksum refusal. Server startup still runs outside the instrumented test process. Several UI branches and infrastructure failure paths also remain uncovered.
 
 ## Milestone assessment
 
@@ -42,7 +42,7 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 | `tests/media.test.ts` | Size, MIME type, corrupt images, clean re-encoding, threat result and unavailable scanner | Synthetic local TCP scanner stub and real sharp decoding |
 | `tests/web.spec.ts` | Desktop posting, replies, reactions, saving, RSVP, cancellation, requests, messages, privacy controls, keyboard dialog dismissal, menu navigation at 390 px, report review, invitation creation, recurring event planning, authenticator enrollment, recovery codes and right-to-left message recovery after disconnect | Playwright and axe |
 | `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
-| `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of five counts | Docker Compose PostgreSQL |
+| `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of six counts including pending submissions | Docker Compose PostgreSQL |
 | `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
 
 ## Navigation and community safety
@@ -102,6 +102,12 @@ A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor us
 ## Independent review
 
 The [author view](evidence/pending-small.webp) shows why a post is waiting and who can read it. The [desktop queue](evidence/automated-review.webp) and [dark narrow queue](evidence/automated-dark.webp) show the separate reviewer’s choices. The browser scenario checks text wrapping, keyboard confirmation, a canceled withdrawal, required decline reason, independent publication and withdrawal. The API tests check expiry, author access and export, rejected messages and photo combinations, suspensions, missing parents, self-review, duplicate requests and two reviewers racing to publish.
+
+All 43 measured branches of `server/moderation.ts` and 18 of 20 branches of `web/held.tsx` were exercised. This measures the tested decisions, not the accuracy of abuse detection.
+
+An initial run hit PostgreSQL’s five-second statement timeout during a concurrent offer test on the shared host. The unchanged operation passed on rerun. With the expanded suite, all simulated residents sharing a single address also reached the IP ceiling. Each resident now has a distinct documentation-range address in API tests. The rate limits in the application are unchanged.
+
+Linux WebKit once left the second composer open even though the local suite passed. The revised scenario focuses the submit button, activates it with Enter and requires the response to include a hold ID. The local WebKit rerun passed. The aggregate browser coverage uses the original full local run.
 
 ## Isolated mixed workload
 
