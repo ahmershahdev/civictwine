@@ -1,0 +1,71 @@
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    completed_journeys
+    ✓ 'count==25' count=25
+
+    http_req_duration{scenario:burst}
+    ✓ 'p(95)<1200' p(95)=80ms
+
+    http_req_duration{scenario:five}
+    ✓ 'p(95)<1200' p(95)=247.65ms
+
+    http_req_duration{scenario:recovery}
+    ✓ 'p(95)<1200' p(95)=164.36ms
+
+    http_req_duration{scenario:ten}
+    ✓ 'p(95)<1200' p(95)=619.76ms
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+    iterations
+    ✓ 'count==325' count=325
+
+    throttled
+    ✓ 'count>0' count=56
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 500     4.853648/s
+    checks_succeeded...: 100.00% 500 out of 500
+    checks_failed......: 0.00%   0 out of 500
+
+    ✓ correct identity and role
+    ✓ private group discovery scoped
+    ✓ /1/review 403
+    ✓ /6/board 403
+    ✓ /1/review 200
+    ✓ available post
+    ✓ /6/board 200
+    ✓ changed bookmark
+    ✓ recognized replay
+    ✓ verified own saved state
+    ✓ served or explicitly limited
+
+    CUSTOM
+    completed_journeys.............: 25     0.242682/s
+    throttled......................: 56     0.543609/s
+
+    HTTP
+    http_req_duration..............: med=50.54ms  p(95)=269.31ms p(99)=514.03ms max=769.69ms
+      { expected_response:true }...: med=50.54ms  p(95)=269.31ms p(99)=514.03ms max=769.69ms
+      { scenario:burst }...........: med=44.93ms  p(95)=80ms     p(99)=97.51ms  max=119.5ms
+      { scenario:five }............: med=116.66ms p(95)=247.65ms p(99)=296.61ms max=308.91ms
+      { scenario:recovery }........: med=61.06ms  p(95)=164.36ms p(99)=192.75ms max=194.84ms
+      { scenario:ten }.............: med=217.09ms p(95)=619.76ms p(99)=711.66ms max=769.69ms
+    http_req_failed................: 0.00%  0 out of 486
+    http_reqs......................: 486    4.717746/s
+
+    EXECUTION
+    iteration_duration.............: med=46.93ms  p(95)=658.76ms p(99)=1.87s    max=1.93s
+    iterations.....................: 325    3.154871/s
+    vus............................: 10     min=0        max=10
+    vus_max........................: 20     min=20       max=20
+
+    NETWORK
+    data_received..................: 633 kB 6.1 kB/s
+    data_sent......................: 71 kB  688 B/s
