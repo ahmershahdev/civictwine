@@ -21,9 +21,30 @@ Civictwine includes a browser website and an Expo app for Android and iOS. Use t
 
 The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
 
+## Moderation and spam protection
+
+Every group has its own roles. The creator starts as manager. In the Maplewood demo, sign in as **Marcus Reed** and open **Moderation → Members → Manage** to assign a role. **Ben Larson** is a moderator. Review a member’s eligibility before changing their role.
+
+- Managers assign roles, edit group rules and handle permanent bans. Moderators review reports, approve membership, remove content and temporarily suspend ordinary members for up to 30 days. They cannot change an existing suspension into a new one or lift a permanent ban.
+- A report needs an independent reviewer. Reviewers cannot decide reports they submitted or see reports against themselves. An additional reviewer is needed if everyone eligible is involved. Only the reported message is available for review, never a private conversation history.
+- Local rules screen for common English threats, abuse, credential requests, repeated text, promotional spam and more than two HTTPS addresses in a single field. Reports and appeals allow quoted language. Automated checks can miss abuse or block legitimate text. Members can report content, block a neighbor or appeal a suspension. A rule match alone does not ban anyone.
+
+The API enforces rolling limits per account across groups, devices and conversations. Changing the recipient does not reset a limit.
+
+| Action | Maximum |
+| --- | --- |
+| Photo upload attempts, including damaged files | 3 per 10 minutes |
+| Direct messages | 3 per minute |
+| Replies | 6 per minute |
+| Posts, help requests and event submissions | 4 per 10 minutes for each type |
+| Reports | 5 per 10 minutes |
+| New groups | 3 per hour |
+
+Identical or near-identical text within each submission type is blocked for 60 seconds after case, spacing and punctuation normalization. The API returns HTTP 429 with a wait time. Retry after that interval. A rejected web form preserves the draft. Removing a photo lets you send text if the post limit still allows it.
+
 ## Photos, links and broken pages
 
-- Choose a single JPEG, PNG or WebP up to 2,000,000 bytes. Each member gets ten upload attempts per minute across groups. The server checks the file signature, container length or end marker, MIME type and canonical base64 before scanning with ClamAV. Images must decode as a single frame with at most 16 million pixels. The server corrects orientation, strips metadata and saves only the compressed WebP, bounded to 1600 pixels per side and 2 MB. Compression can increase the size of a very small source.
+- Choose a single JPEG, PNG or WebP up to 2,000,000 bytes. Each member gets three upload attempts per ten minutes across groups. The server checks the file signature, container length or end marker, MIME type and canonical base64 before scanning with ClamAV. Images must decode as a single frame with at most 16 million pixels. The server corrects orientation, strips metadata and saves only the compressed WebP, bounded to 1600 pixels per side and 2 MB. Compression can increase the size of a very small source.
 - A rejected, corrupt or unscanned file cannot be posted. Choose **Remove photo** to preserve your text and submit without an attachment. The original file is never offered for download. A scan reduces risk but cannot guarantee a file is harmless.
 - Use a complete HTTPS address for a link. Explicit URLs with unsafe schemes, embedded credentials, numeric hosts, local suffixes, unusual ports or malformed escapes are rejected. Addresses remain plain text. Civictwine does not open, preview or verify external sites. A valid address may still be broken or malicious.
 - The website suppresses image selection, dragging and the image context menu. Text can still be selected. These controls cannot prevent screenshots or saving an image that a member can already view.

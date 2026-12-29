@@ -45,6 +45,10 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 | `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of five counts | Docker Compose PostgreSQL |
 | `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
 
+## Navigation and community safety
+
+The [loading screen](evidence/loading.webp) shows the group response delayed at 390 pixels in Dark mode. The browser checks hold the board request, emulate reduced motion and use the keyboard to open chat. They exercise a rejected credential request and simulate a throttled response to check draft recovery. API tests exercise real Redis limits, concurrent attempts across groups, duplicate text, replay, permanent bans and independent report review.
+
 ## Content and recovery checks
 
 The API suite exercises upload quotas, isolation between users, encoded body rejection, temporary email domains, origin checks and blocked passwords on registration and reset. Image fixtures include JPEG, WebP, PNG, invalid padding, truncated containers, appended data, scanner errors and positive detections. A clean PNG with metadata is resized to 1600 pixels wide and converted to WebP without EXIF. Links are plain text with no remote lookup. Tests reject credentials, local hosts, numeric addresses, insecure schemes and malformed escapes.
