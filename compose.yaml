@@ -26,6 +26,20 @@ services:
     ports: ["127.0.0.1:3310:3310"]
     mem_limit: 3g
     volumes: ["definitions:/var/lib/clamav"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          set -eu
+          version=$$(echo nVERSION | nc -w 3 127.0.0.1 3310)
+          case "$$version" in "ClamAV "*/*/*) ;; *) exit 1 ;; esac
+          issued=$$(date -u -D "%a %b %d %T %Y" -d "$${version##*/}" +%s)
+          age=$$(($$(date -u +%s) - issued))
+          test "$$age" -ge 0 && test "$$age" -le 259200
+      start_period: 2m
+      interval: 1m
+      timeout: 5s
+      retries: 2
   load:
     profiles: [benchmark]
     image: grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e

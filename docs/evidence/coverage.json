@@ -8,9 +8,9 @@
     },
     "statements": {
       "total": 1493,
-      "covered": 1145,
+      "covered": 1146,
       "skipped": 0,
-      "pct": 76.69
+      "pct": 76.75
     },
     "functions": {
       "total": 443,
@@ -20,9 +20,9 @@
     },
     "branches": {
       "total": 1129,
-      "covered": 832,
+      "covered": 834,
       "skipped": 0,
-      "pct": 73.69
+      "pct": 73.87
     },
     "branchesTrue": {
       "total": 0,
@@ -229,15 +229,15 @@
       },
       "statements": {
         "total": 53,
-        "covered": 51,
+        "covered": 52,
         "skipped": 0,
-        "pct": 96.22
+        "pct": 98.11
       },
       "branches": {
         "total": 31,
-        "covered": 26,
+        "covered": 28,
         "skipped": 0,
-        "pct": 83.87
+        "pct": 90.32
       }
     },
     "server/migrate.ts": {

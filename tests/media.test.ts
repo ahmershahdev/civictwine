@@ -27,7 +27,15 @@ test('rejects scans that fail or return threats and re-encodes clean images', as
     await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 400 })
     response = 'scan unavailable ERROR\0'
     await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 503 })
+    for (response of ['x'.repeat(1025), 'stream: OK', 'stream: OK\0invalid']) {
+      await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 503 })
+    }
     response = 'stream: OK\0'
+    const first = screen(data, address.port)
+    const second = screen(data, address.port)
+    await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 429 })
+    await Promise.all([first, second])
+    await expect(screen(data, address.port)).resolves.toBeInstanceOf(Buffer)
     await expect(screen('data:image/jpeg;base64,AAAA', address.port)).rejects.toMatchObject({
       statusCode: 400,
     })
@@ -60,7 +68,8 @@ test('rejects scans that fail or return threats and re-encodes clean images', as
     expect((await sharp(clean).metadata()).format).toBe('webp')
   } finally {
     await new Promise<void>((resolve) => stub.close(() => resolve()))
-    process.env.CLAM_HOST = previous
+    if (previous === undefined) delete process.env.CLAM_HOST
+    else process.env.CLAM_HOST = previous
   }
   await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 503 })
 })
