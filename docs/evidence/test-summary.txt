@@ -33,9 +33,9 @@ ok 7 [webkit] › tests\web.spec.ts:295:1 › a missing page is private, accessi
 ok 8 [webkit] › tests\web.spec.ts:311:1 › image interaction restrictions and attachment errors preserve the draft (8.1s)
 
 Coverage across 29 application modules
-branches   832/1129   73.69%
+branches   834/1129   73.87%
 functions   304/443   68.62%
 lines   1056/1361   77.59%
-statements   1145/1493   76.69%
+statements   1146/1493   76.75%
 
 Exit status 1. Release requires 100% branch coverage in every application module.

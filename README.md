@@ -4,7 +4,7 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 63 passing tests and 73.69% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 63 passing tests and 73.87% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
@@ -62,7 +62,7 @@ npm run build
 npm start
 ```
 
-Run `npm run build` again after web edits and refresh the browser. `npm run dev` builds the browser once and watches the API. For a host process, enable photo uploads with `docker compose --profile media up -d scanner`. ClamAV requires time, network access for signatures and additional memory. Uploads fail closed if scanning fails.
+Run `npm run build` again after web edits and refresh the browser. `npm run dev` builds the browser once and watches the API. For a host process, enable photo uploads with `docker compose --profile media up -d scanner`. ClamAV requires time, network access for signatures and additional memory. Uploads fail closed if scanning fails. Check `docker compose --profile media ps` for scanner health. A failed connection or signature age over 72 hours triggers an unhealthy status. The age alert alone does not block uploads.
 
 ### Native app
 
@@ -98,9 +98,10 @@ Install root and mobile dependencies and start the local database services. Test
 | `npm --prefix mobile run check`, `npm --prefix mobile test`, `npm --prefix mobile run bundle` | Native types, Jest and Expo exports |
 | `npm run coverage` | API, native and instrumented browser coverage. Fails below 100% branches per application module. |
 | `npm run restore:check` | Dump and restore into a disposable database. Pause writes for the count comparison. |
+| `node scripts/mutations.mjs` | Seven targeted changes to role, capacity, input and URL rules in disposable copies |
 | `docker compose --profile benchmark run --rm load` | Short k6 read workloads against the running Compose demo API |
 | `node scripts/build-index.mjs` | Refresh the long documentation index |
 
-Read the [architecture and API guide](docs/ARCHITECTURE.md), [design decisions](docs/DESIGN.md), [security engineering plan](docs/SECURITY-ENGINEERING.md), [quality gates](docs/QUALITY.md) and [wiki source](docs/wiki/Home.md).
+Read the [architecture and API guide](docs/ARCHITECTURE.md), [design decisions](docs/DESIGN.md), [security engineering plan](docs/SECURITY-ENGINEERING.md), [quality gates](docs/QUALITY.md) and [GitHub wiki](https://github.com/ahmershahdev/civictwine/wiki).
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Apache-2.0](LICENSE)

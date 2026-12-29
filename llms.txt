@@ -3,6 +3,7 @@
 > Civictwine is a neighborhood network in development. The documentation distinguishes the implemented demo from outstanding release requirements.
 
 - [README](https://github.com/ahmershahdev/civictwine/blob/main/README.md)
+- [Wiki](https://github.com/ahmershahdev/civictwine/wiki)
 - [Roadmap](https://github.com/ahmershahdev/civictwine/blob/main/docs/ROADMAP.md)
 - [Architecture](https://github.com/ahmershahdev/civictwine/blob/main/docs/ARCHITECTURE.md)
 - [Security](https://github.com/ahmershahdev/civictwine/blob/main/docs/SECURITY-ENGINEERING.md)

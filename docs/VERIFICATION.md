@@ -8,8 +8,8 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Vitest domain, integration and media tests | 33 passed |
 | Native Jest component and adapter tests | 6 passed |
 | Playwright desktop, narrow menu and manager flows | 24 passed across Chromium, Firefox and WebKit |
-| Branch coverage across 29 application modules | 832 of 1,129 branches, 73.69% |
-| Lines, statements and functions | 77.59%, 76.69% and 68.62% respectively |
+| Branch coverage across 29 application modules | 834 of 1,129 branches, 73.87% |
+| Lines, statements and functions | 77.59%, 76.75% and 68.62% respectively |
 
 The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after password screening and abuse controls. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
 
@@ -24,9 +24,9 @@ The [test summary](evidence/test-summary.txt) combines the isolated browser and 
 | M5 | Weekly dates across a daylight-saving transition, ordered waitlists, cancellation, in-app notices, assignment races, suspension, reassignment, completion and feedback | Device push delivery is tracked separately. Each occurrence has its own waitlist. |
 | M6 | Scoped moderation, temporary and permanent suspensions, appeals, blocks, counts, role history with signature checks, exports, anonymization and right-to-left message rendering | Community administration is scoped to each group. The interface is in English and supports multilingual content. No cross-group administrator override. |
 | M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Local verification covers queued text, idempotency keys, scoped replay and simulated permissions. Only bundled public artwork may use the persistent media cache. Private attachments require an authorized read. Physical-device behavior and push delivery are excluded. Native supports a subset of browser features. |
-| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, signature freshness monitoring, the outstanding libc6 finding, overload drills, mobile security review and control mapping remain open. |
-| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, mutation tests, long-duration mixed workloads and native end-to-end testing remain open. |
-| M10 | Local Docker build, clean CI build, wiki source, setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Review the dependency inventories, remaining verification gates and live wiki initialization. The local project has no public release or deployment. |
+| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, the outstanding libc6 finding, overload drills, mobile security review and control mapping remain open. |
+| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, wider mutation testing, a long-duration soak and native end-to-end testing remain open. |
+| M10 | Local Docker build, clean CI build, [published wiki](https://github.com/ahmershahdev/civictwine/wiki), setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Review the dependency inventories and remaining verification gates. The local project has no public release or deployment. |
 
 ## Local-only exceptions
 
@@ -49,13 +49,15 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 
 The API suite exercises upload quotas, isolation between users, encoded body rejection, temporary email domains, origin checks and blocked passwords on registration and reset. Image fixtures include JPEG, WebP, PNG, invalid padding, truncated containers, appended data, scanner errors and positive detections. A clean PNG with metadata is resized to 1600 pixels wide and converted to WebP without EXIF. Links are plain text with no remote lookup. Tests reject credentials, local hosts, numeric addresses, insecure schemes and malformed escapes.
 
+A simulated scanner returned truncated, oversized and malformed messages. All three stopped publication with HTTP 503. A third simultaneous request received HTTP 429, and processing resumed once two active requests completed. The Docker scanner health check reached healthy with signature database 28225.
+
 Browser checks cover draft preservation, removing attachments, image menu and drag suppression, private 404 responses, axe, accessible focus and keyboard navigation. Windows WebKit skipped the link on a plain Tab in the initial run. The Windows WebKit check explicitly focuses it before pressing Enter. Chromium, Firefox and Linux WebKit use Tab. A later WebKit scan flagged feed contrast during page entry. Main content now enters at full opacity, and accessibility checks wait for fonts and finite transitions before measuring the rendered page. The [missing page](evidence/not-found.webp) was visually inspected in both themes from 320 to 1440 pixels. The [320 px upload error](evidence/upload-recovery.webp) shows the retained draft, removal control and submit button after tightening the dialog spacing on short screens.
 
 ## Local checks
 
 In an isolated Compose project, stopping Redis caused a failed readiness probe and restarting it restored service. Stopping PostgreSQL initially terminated the API because the pool reported an idle connection error without a listener. With the fix, each dependency outage returned HTTP 500 from readiness. Restarting the dependency restored HTTP 200 without restarting the API. A separate API restart preserved all 12 seeded residents. The regression check stops and starts each dependency on the disposable CI runner.
 
-The [clean GitHub runner](https://github.com/ahmershahdev/civictwine/actions/runs/52561214434) installed both lockfiles, ran the application checks, exported the Android and iOS bundles, passed all three browser suites, restored the seeded database and started the Docker demo. Pull requests run the behavioral checks. A manual release run also enforces full branch coverage.
+The [clean GitHub runner](https://github.com/ahmershahdev/civictwine/actions/runs/52572486376) installed both lockfiles, ran the application checks, exported the Android and iOS bundles, passed all three browser suites, restored the seeded database and started the Docker demo. Pull requests run the behavioral checks. A manual release run also enforces full branch coverage.
 
 The initial browser test used an exact text locator that included option text. Targeting the Topic combobox by accessible role fixed that test. A cold React Native startup also exceeded the default five-second Jest timeout. The sign-in test now allows 30 seconds for the first render. A clean Linux run timed out on the Firefox registration flow after Chromium had exercised the same seeded profiles and shared request limits. Each browser now runs against a newly migrated PostgreSQL database and a separate Redis namespace. The application limits and coverage gate remain unchanged.
 
@@ -88,6 +90,26 @@ The thresholds are p95 under 1.2 seconds per phase, fewer than 1% failed HTTP re
 The [Node 22.24 Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the six phases with 267 requests, 256 successful checks and no failed requests. The p95 results in milliseconds were 51.14 for smoke, 138.41 for baseline, 404.99 for load, 63.68 for ramp, 564.74 for spike and 32.97 for steady reads. ClamAV was active and local browser testing was idle. The subsequent distroless build passed 250 checks over 261 requests but missed the load and spike targets with p95 of 1.58 and 1.25 seconds. The [local content safety run](evidence/k6-local.txt) passed all six phases, 256 checks and 267 HTTP requests, with a load p95 of 204.66 ms and a spike p95 of 506.94 ms. The runs do not isolate the effect of the runtime update.
 
 A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor used an index-only scan of `feed` with four returned rows, four heap fetches and two shared-buffer hits. Planning took 12.378 ms and execution took 0.297 ms. This small seeded query does not measure full board latency.
+
+## Isolated mixed workload
+
+Use a separate, disposable Compose project. The override clears host ports and keeps PostgreSQL and Redis data in memory. It requires Docker Compose with support for the reset tag. Start with the local demo configuration from `npm run setup`.
+
+```sh
+docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile app up -d --build --wait api
+docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile benchmark run --rm load
+docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile app down
+```
+
+The test uses ten distinct seeded sessions. Five users run for one minute and ten users run for five minutes. Each reads the feed, changes a private bookmark, retries with the same operation ID and checks the result before waiting eight seconds. The first smoke assertion incorrectly expected matching bodies. The API returns a replay flag, and the corrected smoke check verified that flag and the resulting bookmark.
+
+The [mixed run](evidence/k6-mixed.txt) passed all 1,640 checks across 410 iterations and 1,651 requests including setup. No HTTP requests failed. The p95 values were 159.51 ms at five users and 94.68 ms at ten against a 1,200 ms budget. The combined median was 24.45 ms and p99 was 360.38 ms.
+
+In 14 Docker stats samples per service, the highest observed CPU and memory values were 10.08% and 82.47 MiB for the API, 41.34% and 98.92 MiB for PostgreSQL and 24.07% and 4.38 MiB for Redis. These are samples during a shared workstation run, not continuous peak measurements. The short exercise does not cover a long soak or the entire role matrix.
+
+## Targeted mutation checks
+
+Run `node scripts/mutations.mjs` from the root. All seven changes were detected by the expected assertions in isolated copies. The probes changed two role checks, two RSVP boundary comparisons, a reason length limit, strict command fields and a local hostname restriction. Other modules have no mutation score.
 
 ## Coverage and reproducibility
 
