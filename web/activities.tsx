@@ -120,6 +120,8 @@ export function Events({ v }: { v: View }) {
 }
 function Request({ t, v }: { t: Task; v: View }) {
   const [report, set] = useState(false)
+  const [withdrawing, confirmWithdrawal] = useState(false)
+  const [sending, setSending] = useState(false)
   const mine = t.author === v.home.me.id
   const author = find(v.board, t.author)
   return (
@@ -158,12 +160,51 @@ function Request({ t, v }: { t: Task; v: View }) {
       {!t.assignee &&
         !mine &&
         (t.offers.includes(v.home.me.id) ? (
-          <strong>Offer sent</strong>
+          <div className="between flex-wrap offer-status">
+            <strong className="green">Offer sent</strong>
+            <button className="secondary" onClick={() => confirmWithdrawal(true)}>
+              Withdraw offer
+            </button>
+          </div>
         ) : (
-          <button className="secondary" onClick={() => v.act({ type: 'offer', id: t.id })}>
-            Offer to help
+          <button
+            className="secondary"
+            disabled={sending}
+            onClick={async () => {
+              setSending(true)
+              await v.act({ type: 'offer', id: t.id })
+              setSending(false)
+            }}
+          >
+            {sending ? 'Sending offer…' : 'Offer to help'}
           </button>
         ))}
+      {withdrawing && (
+        <Dialog title="Withdraw your offer?" close={() => confirmWithdrawal(false)}>
+          <Form
+            danger
+            label="Confirm withdrawal"
+            submit={async () => {
+              await v.run({ type: 'withdrawOffer', id: t.id })
+              confirmWithdrawal(false)
+              v.tell('Offer withdrawn.')
+            }}
+          >
+            <p>
+              We’ll let the requester know you’re unavailable for{' '}
+              <strong dir="auto">{t.title}</strong>.
+            </p>
+            <button
+              type="button"
+              className="secondary"
+              data-initial-focus="true"
+              onClick={() => confirmWithdrawal(false)}
+            >
+              Keep offer
+            </button>
+          </Form>
+        </Dialog>
+      )}
       {t.assignee && !t.done && (
         <p>Assigned to {find(v.board, t.assignee)?.name ?? 'a neighbor'}</p>
       )}

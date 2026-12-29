@@ -326,7 +326,7 @@ export function Feed({ v, open }: { v: View; open: (photo: boolean) => void }) {
       (!saved || p.saved) &&
       (!topic || topic === p.category) &&
       (tab !== 'Following' || find(v.board, p.author)?.following) &&
-      [p.body, p.category, find(v.board, p.author)?.name]
+      [p.body, p.category, find(v.board, p.author)?.name, '@' + find(v.board, p.author)?.username]
         .join(' ')
         .toLowerCase()
         .includes(v.query.toLowerCase()),

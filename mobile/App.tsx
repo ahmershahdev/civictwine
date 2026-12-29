@@ -401,6 +401,7 @@ function Neighborhood() {
               {title(tab === 'Feed' ? 'Neighborhood feed' : tab)}
               {tab === 'Groups' && (
                 <>
+                  {note('@' + home.me.username)}
                   {field('Filter by city or region', region, setRegion)}
                   {button('Use approximate location', locate)}
                   {home.groups
@@ -567,9 +568,28 @@ function Neighborhood() {
                     )}
                     {!t.assignee &&
                       t.author !== home.me.id &&
-                      (t.offers.includes(home.me.id)
-                        ? note('Offer sent')
-                        : button('Offer to help', () => act({ type: 'offer', id: t.id }), true))}
+                      (t.offers.includes(home.me.id) ? (
+                        <View>
+                          {note('Offer sent')}
+                          {button('Withdraw offer', () =>
+                            Alert.alert(
+                              'Withdraw your offer?',
+                              t.title + ' · The requester will be notified.',
+                              [
+                                { text: 'Keep offer', style: 'cancel' },
+                                {
+                                  text: 'Withdraw',
+                                  style: 'destructive',
+                                  onPress: () =>
+                                    run(() => act({ type: 'withdrawOffer', id: t.id })),
+                                },
+                              ],
+                            ),
+                          )}
+                        </View>
+                      ) : (
+                        button('Offer to help', () => act({ type: 'offer', id: t.id }), true)
+                      ))}
                     {t.author === home.me.id &&
                       !t.assignee &&
                       t.offers.map((id) => (

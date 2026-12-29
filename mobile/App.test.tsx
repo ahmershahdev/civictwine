@@ -16,7 +16,11 @@ jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: async () => ({ granted: false }),
 }))
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-id' }))
-jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn() }))
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}))
 const draft: Draft = {
   user: 1,
   group: 1,
@@ -72,7 +76,7 @@ test('bounds offline drafts and restores saved text', async () => {
   expect(await load(1)).toEqual([draft])
 })
 test('a returning member can browse, coordinate, chat and decline device permissions', async () => {
-  const me = { name: 'Resident', id: 1 },
+  const me = { name: 'Resident', id: 1, username: 'mintfox37' },
     friend = { name: 'Neighbor', id: 2, avatar: '/neighbor0.webp' }
   const home = {
     me,
@@ -120,7 +124,9 @@ test('a returning member can browse, coordinate, chat and decline device permiss
         position: null,
       },
     ],
-    requests: [{ id: 1, title: 'Help needed', author: 2, offers: [], body: 'Borrow a rake' }],
+    requests: [
+      { id: 1, title: 'Help needed', author: 2, offers: [] as number[], body: 'Borrow a rake' },
+    ],
     messages: [{ id: 1, sender: 2, recipient: 1, body: 'Hello' }],
   }
   jest
@@ -128,8 +134,13 @@ test('a returning member can browse, coordinate, chat and decline device permiss
     .mockImplementation(async (k) => (k.includes('session') ? 'session' : null))
   const actions: string[] = []
   global.fetch = jest.fn().mockImplementation(async (url: string, init: RequestInit) => {
-    if (init.body) actions.push(JSON.parse(String(init.body)).type)
-    return { ok: true, json: async () => (url.endsWith('home') ? home : board) }
+    if (init.body) {
+      const { type } = JSON.parse(String(init.body))
+      actions.push(type)
+      if (type === 'offer') board.requests[0].offers = [1]
+      if (type === 'withdrawOffer') board.requests[0].offers = []
+    }
+    return { ok: true, json: async () => (url.endsWith('home') ? home : { ...board }) }
   })
   render(<App />)
   expect(await screen.findByText('Market today')).toBeTruthy()
@@ -156,6 +167,16 @@ test('a returning member can browse, coordinate, chat and decline device permiss
   await press('Help')
   await press('Offer to help')
   await waitFor(() => expect(actions).toContain('offer'))
+  const withdraw = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+  await press('Withdraw offer')
+  await waitFor(() => expect(screen.getByText('Withdraw offer')).toBeEnabled())
+  expect(actions).not.toContain('withdrawOffer')
+  await act(async () => {
+    await withdraw.mock.calls[0][2]?.[1].onPress?.()
+  })
+  withdraw.mockRestore()
+  expect(await screen.findByText('Offer to help')).toBeTruthy()
+  expect(actions).toContain('withdrawOffer')
   await press('Chat')
   await press('Neighbor')
   expect(await screen.findByText('Hello')).toBeTruthy()
@@ -163,6 +184,7 @@ test('a returning member can browse, coordinate, chat and decline device permiss
   await press('Send')
   await waitFor(() => expect(actions).toContain('message'))
   await press('Groups')
+  expect(screen.getByText('@mintfox37')).toBeTruthy()
   await press('Use approximate location')
   expect(await screen.findByText(/Location access denied/)).toBeTruthy()
   await press('Enable push notifications')
@@ -189,4 +211,45 @@ test('a reconnect reuses the original operation key and keeps later drafts until
     calls.map(([, init]) => (init?.headers as Record<string, string>)['Idempotency-Key']),
   ).toEqual(['id', 'id', 'next'])
   expect(SecureStore.setItemAsync).toHaveBeenCalledWith('drafts.v1.1', JSON.stringify([next]))
+})
+
+test('registration verifies the inbox code and saves the session before group membership', async () => {
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null)
+  const responses = [
+    { profiles: [] },
+    { challenge: 'example', localCode: '12345678' },
+    { token: 'test-session' },
+    { me: { id: 15, username: 'skyowl12' }, groups: [] },
+  ]
+  global.fetch = jest
+    .fn()
+    .mockImplementation(async () => ({ ok: true, json: async () => responses.shift() }))
+  render(<App />)
+  async function tap(label: string) {
+    await waitFor(() => expect(screen.getByText(label)).toBeEnabled())
+    fireEvent.press(screen.getByText(label))
+  }
+  await tap('Create account')
+  fireEvent.changeText(screen.getByLabelText('Display name'), 'Sam Example')
+  fireEvent.changeText(screen.getByLabelText('Email'), 'sam@example.invalid')
+  fireEvent.changeText(
+    screen.getByLabelText('New password (15+ characters)'),
+    'synthetic test input',
+  )
+  await tap('Continue')
+  expect(await screen.findByDisplayValue('12345678')).toBeTruthy()
+  expect(screen.queryByLabelText(/Authenticator/)).toBeNull()
+  await tap('Verify')
+  expect(await screen.findByText('@skyowl12')).toBeTruthy()
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('civic.session.v1', 'test-session')
+})
+test('an expired saved session is cleared and returns to login', async () => {
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue('expired')
+  global.fetch = jest
+    .fn()
+    .mockResolvedValue({ ok: false, status: 401, json: async () => ({ error: 'Sign in again.' }) })
+  render(<App />)
+  expect(await screen.findByText('Sign in again.')).toBeTruthy()
+  expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('civic.session.v1')
+  expect(screen.getByText('Welcome back')).toBeTruthy()
 })

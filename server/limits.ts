@@ -7,6 +7,7 @@ const limits = {
   post: [4, 600, '4 posts per 10 minutes'],
   reply: [6, 60, '6 replies per minute'],
   report: [5, 600, '5 reports per 10 minutes'],
+  offer: [6, 600, '6 new offers per 10 minutes'],
   request: [4, 600, '4 help requests per 10 minutes'],
   event: [4, 600, '4 event submissions per 10 minutes'],
   group: [3, 3600, '3 new groups per hour'],

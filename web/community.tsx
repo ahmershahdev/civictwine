@@ -125,7 +125,10 @@ export function Settings({ v }: { v: View }) {
     <div className="stack">
       <section className="panel pad stack">
         <h2>Profile & privacy</h2>
-        <small>{me.email}</small>
+        <div>
+          <strong className="green">@{me.username}</strong>
+          <small>{me.email}</small>
+        </div>
         <Form
           label="Save changes"
           submit={async (f) => {

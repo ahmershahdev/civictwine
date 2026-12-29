@@ -751,3 +751,70 @@ test('blocking a follower clears their follow even after unblocking', async () =
     (await pool.query('select 1 from relationships where actor=10 and other=8')).rowCount,
   ).toBe(0)
 })
+
+test('only the volunteer can withdraw an unassigned offer and it may be offered again', async () => {
+  await act(8, { type: 'request', title: 'Carry a plant', body: 'Bring it upstairs' })
+  const id = (await board(8)).requests[0].id
+  const offer = { type: 'offer', id } as const
+  const withdraw = { type: 'withdrawOffer', id } as const
+  await act(1, offer)
+  await act(2, withdraw, 409)
+  await act(1, withdraw, 404, 2)
+  expect((await board(8)).requests[0].offers).toEqual([1])
+  const op = randomUUID()
+  await act(1, withdraw, 200, 1, op)
+  expect((await board(8)).requests[0].offers).toEqual([])
+  expect((await board(8)).notices[0].body).toContain('withdrew')
+  await act(8, { type: 'assign', id, person: 1 }, 409)
+  await act(1, offer)
+  expect((await act(1, withdraw, 200, 1, op)).json().replayed).toBe(true)
+  await act(8, { type: 'assign', id, person: 1 })
+  await act(1, withdraw, 409)
+  expect((await board(1)).requests[0].assignee).toBe(1)
+})
+test('racing withdrawal and assignment have exactly one winner', async () => {
+  await act(10, { type: 'request', title: 'Collect some books', body: 'At the library' })
+  const id = (await board(10)).requests[0].id
+  await act(11, { type: 'offer', id })
+  const responses = await Promise.all(
+    [10, 11].map((u) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/1/actions',
+        headers: { ...headers, cookie: sessions[u], 'idempotency-key': randomUUID() },
+        payload: u === 10 ? { type: 'assign', id, person: 11 } : { type: 'withdrawOffer', id },
+      }),
+    ),
+  )
+  expect(responses.map((r) => r.statusCode).sort()).toEqual([200, 409])
+  const request = (await board(10)).requests[0]
+  expect(request.assignee).toBe(responses[0].statusCode === 200 ? 11 : null)
+  expect(request.offers).toEqual(request.assignee ? [11] : [])
+})
+test('usernames are stable, shared with visible neighbors and included in exports', async () => {
+  const { me } = (await call(6, 'home')).json<Home>()
+  expect(me.username).toMatch(/^[a-z]{5,9}[0-9]{2,4}$/)
+  await call(6, 'profile', { name: 'Diane C', region: '', visible: false })
+  expect((await board(8)).people.find((p) => p.id === 6)?.username).toBe(me.username)
+  expect((await call(6, 'export')).json().profile[0].username).toBe(me.username)
+  await call(
+    6,
+    'profile',
+    { name: 'Diane C', region: '', visible: false, username: 'shadow99' },
+    400,
+  )
+})
+test('parallel inserts allocate distinct usernames and the unique index enforces ownership', async () => {
+  const rows = await Promise.all(
+    Array.from({ length: 12 }, () =>
+      pool.query(
+        "insert into people(name) select 'Applicant' from generate_series(1,40) returning username",
+      ),
+    ),
+  )
+  const names = rows.flatMap((r) => r.rows.map((p) => p.username))
+  expect(new Set(names).size).toBe(480)
+  await expect(
+    pool.query("insert into people(name,username) values('Impersonator',$1)", [names[0]]),
+  ).rejects.toMatchObject({ code: '23505' })
+})

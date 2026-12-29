@@ -121,6 +121,7 @@ export function Moderation({ v }: { v: View }) {
             <div key={m.id} className="panel pad between flex-wrap">
               <div>
                 <strong>{m.name}</strong>
+                <small>@{m.username}</small>
                 <small>
                   {m.pending
                     ? 'Requested membership'

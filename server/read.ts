@@ -5,7 +5,7 @@ export async function home(db: DB, user: number): Promise<Home> {
   const {
     rows: [me],
   } = await db.query(
-    'select id,name,avatar,region,visible,email,admin,fixture,authenticator is not null as mfa from people where id=$1 and not deleted',
+    'select id,name,username,avatar,region,visible,email,admin,fixture,authenticator is not null as mfa from people where id=$1 and not deleted',
     [user],
   )
   check(me, 401, 'Sign in again.')
@@ -42,7 +42,7 @@ export async function authorize(db: DB, user: number, group: number): Promise<Ro
 export async function visiblePeople(db: DB, user: number, group: number): Promise<Board['people']> {
   return (
     await db.query<Board['people'][number]>(
-      `select p.id,p.name,p.avatar,case when visible then region else '' end region,m.role,
+      `select p.id,p.name,p.username,p.avatar,case when visible then region else '' end region,m.role,
  exists(select 1 from relationships where actor=$1 and other=p.id and kind='follow') following
  from people p join members m on p.id=m.person where community=$2 and not pending and (until_at is null or until_at<=now())
  and not exists(select 1 from relationships where kind='block' and ((actor=$1 and other=p.id) or (actor=p.id and other=$1)))
@@ -119,7 +119,7 @@ export async function review(db: DB, user: number, group: number): Promise<Revie
   ).rows
   const members = (
     await db.query(
-      `select id,name,role,pending,coalesce(not isfinite(until_at),false) permanent,case when until_at>now() then reason end reason,appeal
+      `select id,name,username,role,pending,coalesce(not isfinite(until_at),false) permanent,case when until_at>now() then reason end reason,appeal
  from members join people on id=person where community=$1 order by pending desc,id`,
       [group],
     )

@@ -1,5 +1,6 @@
 export type Role = 'resident' | 'volunteer' | 'organizer' | 'moderator' | 'manager'
 export type Person = {
+  username: string
   id: number
   name: string
   avatar: string | null
@@ -21,6 +22,7 @@ export type Group = {
   appeal: string | null
 }
 export type Me = {
+  username: string
   id: number
   name: string
   avatar: string | null
@@ -98,6 +100,7 @@ export type Board = {
 export type Review = {
   held: Held[]
   members: {
+    username: string
     id: number
     name: string
     role: Role
