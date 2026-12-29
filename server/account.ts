@@ -73,7 +73,7 @@ export function account(app: FastifyInstance) {
     return transaction(async (db) => {
       const result: Record<string, unknown> = {}
       const queries = {
-        profile: 'select id,email,name,region,visible from people where id=$1',
+        profile: 'select id,email,name,username,region,visible from people where id=$1',
         memberships: 'select community,role,pending from members where person=$1',
         posts: 'select id,community,body,created,category from posts where author=$1',
         replies: 'select post,body,created from replies where author=$1',
@@ -131,7 +131,7 @@ export function account(app: FastifyInstance) {
         'update requests set assignee=null where assignee=$1 and not done',
         'delete from reports where reporter=$1',
         'delete from members where person=$1',
-        "update people set deleted=true,name='Deleted neighbor',email=null,password=null,authenticator=null,last_step=null,recovery='{}',region='',avatar=null,admin=false where id=$1",
+        "update people set deleted=true,username=null,name='Deleted neighbor',email=null,password=null,authenticator=null,last_step=null,recovery='{}',region='',avatar=null,admin=false where id=$1",
       ])
         await db.query(sql, [u])
       await audit(db, u, null, 'delete', req.id)

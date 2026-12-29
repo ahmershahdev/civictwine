@@ -5,52 +5,58 @@ import { Flag, ArrowLeft, MessageCircle } from 'lucide-react'
 import { api, Avatar, Loading, Empty, Form, Report, time, find, type View } from './common'
 export function Neighbors({ v }: { v: View }) {
   const [filter, set] = useState('')
+  const term = filter.trim().toLowerCase()
+  const matches = v.board.people.filter((p) =>
+    term.startsWith('@')
+      ? p.username.startsWith(term.slice(1))
+      : p.name.toLowerCase().includes(term) || p.username.includes(term),
+  )
   return (
     <div className="stack">
       <input
         className="field"
         type="search"
-        placeholder="Find a neighbor"
+        placeholder="Find by name or @username"
         aria-label="Find a neighbor"
         value={filter}
         onChange={(e) => set(e.target.value)}
       />
-      {v.board.people
-        .filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
-        .map((p) => (
-          <div key={p.id} className="panel pad between flex-wrap">
-            <div className="row">
-              <Avatar person={p} />
-              <div>
-                <strong>{p.name}</strong>
-                <small className="capitalize">
-                  {p.role === 'volunteer' ? 'Verified volunteer' : p.role}
-                  {p.region ? ' · ' + p.region : ''}
-                </small>
-              </div>
+      {!matches.length && <Empty>No neighbors match this search.</Empty>}
+      {matches.map((p) => (
+        <div key={p.id} className="panel pad between flex-wrap">
+          <div className="row">
+            <Avatar person={p} />
+            <div>
+              <strong>{p.name}</strong>
+              <small className="green">@{p.username}</small>
+              <small className="capitalize">
+                {p.role === 'volunteer' ? 'Verified volunteer' : p.role}
+                {p.region ? ' · ' + p.region : ''}
+              </small>
             </div>
-            {p.id !== v.home.me.id && (
-              <div className="row">
-                <button
-                  className="link"
-                  onClick={() =>
-                    v.act({
-                      type: 'relationship',
-                      id: p.id,
-                      kind: p.following ? 'clear' : 'follow',
-                    })
-                  }
-                >
-                  {p.following ? 'Unfollow' : 'Follow'}
-                </button>
-                <button className="secondary" onClick={() => v.chat(p.id)}>
-                  <MessageCircle size={18} />
-                  Message
-                </button>
-              </div>
-            )}
           </div>
-        ))}
+          {p.id !== v.home.me.id && (
+            <div className="row">
+              <button
+                className="link"
+                onClick={() =>
+                  v.act({
+                    type: 'relationship',
+                    id: p.id,
+                    kind: p.following ? 'clear' : 'follow',
+                  })
+                }
+              >
+                {p.following ? 'Unfollow' : 'Follow'}
+              </button>
+              <button className="secondary" onClick={() => v.chat(p.id)}>
+                <MessageCircle size={18} />
+                Message
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   )
 }
