@@ -1,5 +1,7 @@
 # Verification, benchmarking and release plan
 
+For executed checks, limitations and the test matrix, see the [verification record](VERIFICATION.md). The requirements below remain the release criteria.
+
 ## Tests throughout development
 
 - Maintain a role/task/endpoint-to-test traceability matrix covering every supported user workflow, permitted/forbidden operation, domain invariant, device permission, worker job, integration, schema and error state. Test with seeded synthetic fixtures and isolated local services.
