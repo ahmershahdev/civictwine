@@ -5,13 +5,24 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Final local check | Outcome |
 | --- | --- |
 | TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
-| Vitest domain, integration and media tests | 64 passed |
-| Native Jest component and adapter tests | 8 passed |
-| Playwright desktop, narrow menu and manager flows | 33 passed across Chromium, Firefox and WebKit |
-| Branch coverage across 33 application modules | 1,370 of 1,631 branches, 83.99% |
-| Lines, statements and functions | 91.35%, 90.7% and 88.49% respectively |
+| Vitest domain, integration and media tests | 77 passed |
+| Native Jest component and adapter tests | 18 passed |
+| Playwright desktop, narrow menu and manager flows | 39 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 33 application modules | 1,220 of 1,319 branches, 92.49% |
+| Lines, statements and functions | 93.72%, 93.46% and 83.66% respectively |
 
-The [test summary](evidence/test-summary.txt) combines the local API, native and browser coverage runs, including group navigation, generated usernames and withdrawing offers. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. A clean-schema test covers migration, repeat seeding and checksum refusal. A separate API coverage rerun included startup and shutdown tests with simulated server, worker and database adapters. The Docker smoke test exercises the real listener. Several UI branches and infrastructure failure paths also remain uncovered.
+The [test summary](evidence/test-summary.txt) combines the local API, native and browser coverage runs, including group navigation, generated usernames and withdrawing offers. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. A clean-schema test covers migration, repeat seeding and checksum refusal. Startup and shutdown tests use simulated server, worker and database adapters. The Docker smoke test exercises the real listener.
+
+### Measured branches by area
+
+| Area | Modules | Covered / total | Uncovered |
+| --- | ---: | ---: | ---: |
+| server | 17 | 424 / 424 | 0 |
+| shared | 3 | 45 / 45 | 0 |
+| mobile | 2 | 245 / 245 | 0 |
+| web | 11 | 506 / 605 | 99 |
+
+The remaining 99 branches are itemized in the [module report](evidence/coverage.json). Largest gaps by file are `web/moderation.tsx` (23), `web/feed.tsx` (19), `web/main.tsx` (16). Exercising both outcomes does not establish native device behavior, email delivery or release readiness.
 
 ## Milestone assessment
 
@@ -28,6 +39,8 @@ The [test summary](evidence/test-summary.txt) combines the local API, native and
 | M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 reads, role checks, throttle recovery and soak | Full branch coverage, wider mutation testing, complete cross-role stress testing and native end-to-end testing remain open. |
 | M10 | Local Docker build, clean CI build, [published wiki](https://github.com/ahmershahdev/civictwine/wiki), setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Remaining release checks depend on M8 and M9. The local project has no public release or deployment. |
 
+On December 30, 2026 the owner approved closing M8–M10 for the local demo with unfinished release work explicitly deferred. The unchecked requirements remain release blockers. No deployment, release tag or distribution package is planned for this handoff.
+
 ## Local-only exceptions
 
 The owner excluded deployment and physical-phone testing. The [README](https://github.com/ahmershahdev/civictwine#local-only-scope-and-exceptions) explains which behaviors were simulated. The local sign-in screen deliberately shows its verification code. Physical camera, background delivery, GPS, storage and performance were not tested. Neither local identity tests nor exported JavaScript establish production readiness.
@@ -36,12 +49,15 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 
 | Evidence | Behaviors | Method |
 | --- | --- | --- |
+| `tests/transport.test.ts` | Production configuration, challenge privacy, SMTP settings and unavailable mail | Simulated transport with no external delivery |
+| `tests/gateway.test.ts` | Native token revocation, rejection of mixed cookie credentials, redacted errors, private HTML, static caching and live updates after reconnect | HTTP injection and two streaming clients on loopback |
 | `tests/config.test.ts` | Demo restrictions, missing settings, secure production cookie and redacted connection errors | Vitest with isolated configuration |
 | `tests/model.test.ts` | Role capabilities, seat boundaries and invalid commands | Vitest data-driven assertions |
 | `tests/api.test.ts` | Authentication, recovery, CSRF, group privacy, invitations, approval, account export and deletion, cross-group denial, role changes, moderation, replay, feed cursors, messaging and blocking | Fastify request injection with distinct sessions and a disposable PostgreSQL database |
 | `tests/api.test.ts` | Five and ten people compete for three seats. Canceling the first promotes the fourth. Competing assignments produce exactly one winner and conflicts for the rest. | Concurrent requests from distinct fixture accounts, with the requester submitting competing choices |
 | `tests/media.test.ts` | Size, MIME type, corrupt images, clean re-encoding, threat result and unavailable scanner | Synthetic local TCP scanner stub and real sharp decoding |
-| `tests/web.spec.ts` | Group switching, profile navigation, username search, offer withdrawal, desktop posting, replies, reactions, saving, RSVP, cancellation, requests, messages, privacy controls, keyboard dialog dismissal, menu navigation at 390 px, report review, invitation creation, recurring event planning, authenticator enrollment, recovery codes and right-to-left message recovery after disconnect | Playwright and axe |
+| `tests/web.spec.ts` | Group switching, profile navigation, username search, offer withdrawal, assignment, completion and feedback in two browser contexts, board outage recovery, desktop posting, replies, reactions, saving, RSVP, cancellation, requests, messages, privacy controls, keyboard dialog dismissal, menu navigation at 390 px, report review, invitation creation, recurring event planning, authenticator enrollment, recovery codes and right-to-left message recovery after disconnect | Playwright and axe |
+| `mobile/App.journeys.test.tsx` | Dark mode, app resume, draft retry and discard, photo cancellation, push opt-in, permission refusal, assignment, completion and sign-out | Simulated native adapters in Jest |
 | `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
 | `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of six counts including pending submissions | Docker Compose PostgreSQL |
 | `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
@@ -84,6 +100,8 @@ A simulated scanner returned truncated, oversized and malformed messages. All th
 Browser checks cover draft preservation, removing attachments, image menu and drag suppression, private 404 responses, axe, accessible focus and keyboard navigation. Windows WebKit skipped the link on a plain Tab in the initial run. The Windows WebKit check explicitly focuses it before pressing Enter. Chromium, Firefox and Linux WebKit use Tab. A later WebKit scan flagged feed contrast during page entry. Main content now enters at full opacity, and accessibility checks wait for fonts and finite transitions before measuring the rendered page. The [missing page](evidence/not-found.webp) was visually inspected in both themes from 320 to 1440 pixels. The [320 px upload error](evidence/upload-recovery.webp) shows the retained draft, removal control and submit button after tightening the dialog spacing on short screens.
 
 ## Local checks
+
+The [verification run for PR #25](https://github.com/ahmershahdev/civictwine/actions/runs/52630524118) passed 77 Vitest cases, 18 Jest tests and 39 Playwright journeys on Linux. Two independent browser sessions posted a help request, offered assistance, assigned the volunteer, completed the task and shared feedback. A second scenario kept Settings available during a failed board request and verified recovery and failed sign-out feedback. The CI inventories contained 435 platform and 1,110 mobile components. All 18 platform and 9 mobile direct runtime dependencies were present, with no dangling dependency references. The Trivy report listed zero high or critical findings for the detected Wolfi and Node packages. Scanner results apply only to the image and database used for that run.
 
 In an isolated Compose project, stopping Redis caused a failed readiness probe and restarting it restored service. Stopping PostgreSQL initially terminated the API because the pool reported an idle connection error without a listener. With the fix, each dependency outage returned HTTP 500 from readiness. Restarting the dependency restored HTTP 200 without restarting the API. A separate API restart preserved all 12 seeded residents. The regression check stops and starts each dependency on the disposable CI runner.
 
@@ -193,6 +211,8 @@ The [51 samples per service](evidence/k6-samples.csv) recorded highest observed 
 Run `node scripts/mutations.mjs` from the root. The reason-length probe initially survived when appeals and suspension reasons gained separate validation. A regression test now checks both sides of the 500-character limit for reports, suspensions and appeals. All seven changes were detected by the expected assertions in isolated copies. The probes changed two role checks, two RSVP boundary comparisons, a reason length limit, strict command fields and a local hostname restriction. Other modules have no mutation score.
 
 ## Coverage and reproducibility
+
+The collector reads only the current general and isolated reports for each browser engine. Earlier runs also read older browser reports outside these directories. Together with the changes to application branches, this changes the denominator. Use 1,220 of 1,319 as the current baseline. The earlier 1,370 of 1,631 cannot be compared directly. It rejects invalid counters and missing application modules. A V8 run emitted a negative count for an implicit authentication branch. An explicit early return now separates the unsuccessful challenge path after password processing. Tests verify that a wrong password and a duplicate registration both return a challenge without a code. A shared test address initially exhausted the request quota. Using the registered test account for those checks kept the application limit intact.
 
 Run `npm run coverage` after setup. The command collects Vitest V8 output for the API and shared modules, Jest coverage for native modules and Istanbul browser instrumentation through Playwright. It restores a standard browser build afterward. See the [per-module results](evidence/coverage.json). Each application module must reach 100% branch coverage to pass. The gate checks for missing application modules. Build scripts, deployment tooling, SQL, native adapters outside JavaScript and platform behavior need their own verification. This run does not establish full project coverage.
 
