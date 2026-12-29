@@ -100,6 +100,12 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 
 For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
 
+## Member handles and offers
+
+Apply `005_usernames.sql` before the API upgrade. The migration backfills active accounts and generates a handle on registration. A transaction-scoped lock avoids competing for a candidate. The unique index enforces uniqueness and the active-account check prevents missing values. The allocator widens its numeric suffix after collisions and fails after 24 attempts. The handle is a display identifier, never an authentication credential. Profile changes cannot set it. Account deletion clears it. A previously used handle may eventually be reassigned.
+
+Members can send `{"type":"withdrawOffer","id":12}` with the request ID to their group actions endpoint. The API takes the volunteer identity from the authenticated session. Assignment and withdrawal lock the same request. Only a pending offer can be withdrawn. Stale operations return HTTP 409 and a replay of an earlier operation cannot remove a later offer.
+
 ## Private review
 
 Migration `004_review.sql` adds a queue keyed to group membership. A successful submission can return `{"held":17}` instead of being visible to members. Only the author receives it in `board.pending` and their export. Independent group reviewers see the oldest 50 items in `review.held`. The queue stores validated text and context, never file bytes. A per-author transaction lock protects the five-item cap across groups.

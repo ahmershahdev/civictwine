@@ -21,6 +21,14 @@ Civictwine includes a browser website and an Expo app for Android and iOS. Use t
 
 The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
 
+## Switching groups and finding neighbors
+
+Open the group name to see joined groups, the current selection and **Browse groups**. Use the profile picture to open settings, saved posts or sign out. On a keyboard, use the arrow keys, Home, End and Escape. Each active account gets a short, randomly assigned handle such as `@mintfox37`. Search by display name or handle in **Neighbors**. Your handle stays the same when you change your display name. It is visible to other members who can see you and can link your identity across shared groups. Sign in with your email.
+
+## Withdrawing an offer
+
+On **Help board** or the native **Help** tab, select **Withdraw offer** and confirm. The requester receives a notice and you can offer again later. Once someone is assigned, withdrawal closes. If you’re the assigned volunteer and can’t make it, message the requester. New offers are limited to six per account in ten minutes to reduce notification spam.
+
 ## Moderation and spam protection
 
 Every group has its own roles. The creator starts as manager. In the Maplewood demo, sign in as **Marcus Reed** and open **Moderation → Members → Manage** to assign a role. **Ben Larson** is a moderator. Review a member’s eligibility before changing their role.
@@ -43,6 +51,7 @@ The API enforces rolling limits per account across groups, devices and conversat
 | --- | --- |
 | Photo upload attempts, including damaged files | 3 per 10 minutes |
 | Direct messages | 3 per minute |
+| New help offers | 6 per 10 minutes |
 | Replies | 6 per minute |
 | Posts, help requests and event submissions | 4 per 10 minutes for each type |
 | Reports | 5 per 10 minutes |
@@ -238,6 +247,12 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 | POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
 
 For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
+
+## Member handles and offers
+
+Apply `005_usernames.sql` before the API upgrade. The migration backfills active accounts and generates a handle on registration. A transaction-scoped lock avoids competing for a candidate. The unique index enforces uniqueness and the active-account check prevents missing values. The allocator widens its numeric suffix after collisions and fails after 24 attempts. The handle is a display identifier, never an authentication credential. Profile changes cannot set it. Account deletion clears it. A previously used handle may eventually be reassigned.
+
+Members can send `{"type":"withdrawOffer","id":12}` with the request ID to their group actions endpoint. The API takes the volunteer identity from the authenticated session. Assignment and withdrawal lock the same request. Only a pending offer can be withdrawn. Stale operations return HTTP 409 and a replay of an earlier operation cannot remove a later offer.
 
 ## Private review
 
@@ -551,6 +566,7 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 
 | Evidence | Behaviors | Method |
 | --- | --- | --- |
+| `tests/config.test.ts` | Demo restrictions, missing settings, secure production cookie and redacted connection errors | Vitest with isolated configuration |
 | `tests/model.test.ts` | Role capabilities, seat boundaries and invalid commands | Vitest data-driven assertions |
 | `tests/api.test.ts` | Authentication, recovery, CSRF, group privacy, invitations, approval, account export and deletion, cross-group denial, role changes, moderation, replay, feed cursors, messaging and blocking | Fastify request injection with distinct sessions and a disposable PostgreSQL database |
 | `tests/api.test.ts` | Five and ten people compete for three seats. Canceling the first promotes the fourth. Competing assignments produce exactly one winner and conflicts for the rest. | Concurrent requests from distinct fixture accounts, with the requester submitting competing choices |
@@ -589,11 +605,18 @@ The Docker image installed root dependencies with npm ci. The standalone mobile 
 
 CycloneDX generation succeeded for both dependency trees with 435 platform components and 1,110 mobile components. Expo exported Hermes bundles for Android and iOS, about 1.7 MB each. The device adapters were mocked in Jest. There was no device installation, App Store signing, push delivery or battery measurement. The Windows environment has no local iOS simulator or Xcode. The Android SDK directory lacks installed build platforms and build tools. A Maestro flow is included for a configured development build.
 
+### Android emulator and browser navigation
+
+A follow-up run used a separate Android 15 API 35 x86-64 virtual device, Expo Go 58.0.7, Metro on loopback and the local Docker demo. The [Android feed](evidence/android-feed.webp) loaded the saved demo session without interpreting the Expo launch URL as an unavailable group. Identical unread notices appeared once. The [Help tab](evidence/android-help.webp) showed both pending offers. Opening the system confirmation and choosing **Keep offer** preserved both. API and component tests cover confirmed withdrawal. This was a manual emulator smoke test. The emulator showed system responsiveness warnings under host load. It is unsuitable for performance claims. Neither a standalone Android build nor the Maestro suite was run.
+
+The [group switcher](evidence/group-switcher.webp), [account menu](evidence/account-menu.webp) and [pending offer](evidence/offer-withdrawal.webp) were exercised in the browser. Tests cover Escape, arrow keys, focus return, outside clicks, dark mode, mobile navigation, handle lookup, cancellation and withdrawal. The server tests include 480 concurrent username allocations and competing assignment and withdrawal.
+
+
 The [desktop grid](evidence/screens.webp) and [narrow browser grid](evidence/narrow.webp) show the running companion app. The browser review covered 1440, 768, 390 and 320 CSS pixels, including independent light and dark inspection. The original narrow composer truncated its prompt. The narrow prompt now fits, and mobile search is available in the menu. Automated scans exposed an inaccessible reaction count and duplicate landmark names. Keyboard testing exposed a missing return focus after Escape. All three issues were corrected. Slow runs exposed duplicate refreshes from commands and live events. The app now refreshes relevant queries and coalesces live signals. The UI suite allows up to 15 seconds for asynchronous expectations. The axe checks cover the feed and dark Settings. A follow-up regression checks 12 widths between 320 and 1440 px. At 820 px the original header shrank the avatar to 21 by 40 px and clipped the Create post label. Reserving intrinsic action width restores a 40 px circle and a single-line button. The expanded picker, selected option and arrow were visually reviewed in both themes. Screen-reader speech and physical touch targets still need human verification.
 
 The running image returned 200 for readiness, 401 for an anonymous profile request and 404 for unknown paths. Separate HTML requests supplied distinct script nonces. Both npm audits reported zero known advisories after updating the mobile test stack and overriding affected transitive versions. Gitleaks reported no leaks in a local source snapshot. These checks establish neither comprehensive security nor compliance. The Compose API starts as a non-root process. Its health endpoint checks PostgreSQL and Redis. Media tests use a deterministic TCP stub for scanner faults. In a separate Compose check, ClamAV updated its signatures after DNS retries. The API converted a synthetic 48 by 48 PNG to WebP. It returned HTTP error code 400 from the scanner stage for the harmless [EICAR test string](https://www.eicar.org/download-anti-malware-testfile/) in memory. ClamAV logged the Eicar-Test-Signature detection.
 
-Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The runtime now copies the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. The [distroless scan](https://github.com/ahmershahdev/civictwine/actions/runs/52566514763) still reported one high-severity libc6 finding. No fixed version was listed. Manual release runs fail for any high or critical finding.
+Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The previous build copied the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. The [distroless scan](https://github.com/ahmershahdev/civictwine/actions/runs/52566514763) still reported one high-severity libc6 finding. No fixed version was listed. The replacement runtime uses a digest-pinned Wolfi glibc-dynamic image. It retains the existing Node binary and non-root UID. CI verifies Argon2 and WebP processing inside the final image. Manual release runs fail for any high or critical finding.
 
 ## Short read workload
 

@@ -13,6 +13,14 @@ Civictwine includes a browser website and an Expo app for Android and iOS. Use t
 
 The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](../VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
 
+## Switching groups and finding neighbors
+
+Open the group name to see joined groups, the current selection and **Browse groups**. Use the profile picture to open settings, saved posts or sign out. On a keyboard, use the arrow keys, Home, End and Escape. Each active account gets a short, randomly assigned handle such as `@mintfox37`. Search by display name or handle in **Neighbors**. Your handle stays the same when you change your display name. It is visible to other members who can see you and can link your identity across shared groups. Sign in with your email.
+
+## Withdrawing an offer
+
+On **Help board** or the native **Help** tab, select **Withdraw offer** and confirm. The requester receives a notice and you can offer again later. Once someone is assigned, withdrawal closes. If you’re the assigned volunteer and can’t make it, message the requester. New offers are limited to six per account in ten minutes to reduce notification spam.
+
 ## Moderation and spam protection
 
 Every group has its own roles. The creator starts as manager. In the Maplewood demo, sign in as **Marcus Reed** and open **Moderation → Members → Manage** to assign a role. **Ben Larson** is a moderator. Review a member’s eligibility before changing their role.
