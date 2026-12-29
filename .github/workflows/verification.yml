@@ -17,15 +17,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
-      - run: npm ci
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
         working-directory: mobile
       - run: npm audit && npm --prefix mobile audit
       - run: npm run setup && npm run db && npm run migrate && npm run seed
       - run: npm run format:check && npm run check && npm run build
       - run: npm --prefix mobile run check && npm --prefix mobile test -- --coverage
       - run: npm --prefix mobile run bundle
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
       - run: npm run e2e && npm run restore:check
       - name: Generate dependency inventories
         run: |
