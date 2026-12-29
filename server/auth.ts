@@ -65,7 +65,11 @@ const disposable = new Set([
   'yopmail.com',
   'guerrillamail.com',
   'tempmail.com',
-  ...(process.env.BLOCKED_DOMAINS ?? '').split(','),
+  ...(process.env.BLOCKED_DOMAINS ?? '')
+    .toLowerCase()
+    .split(',')
+    .map((domain) => domain.trim())
+    .filter(Boolean),
 ])
 export function auth(app: FastifyInstance) {
   app.get('/api/config', async () => ({
@@ -105,7 +109,8 @@ export function auth(app: FastifyInstance) {
           'Use at least 15 characters and avoid common passwords.',
         )
         check(
-          !disposable.has(domain) && !['gmial.com', 'gamil.com', 'hotmial.com'].includes(domain),
+          !domain.split('.').some((_, i) => disposable.has(domain.split('.').slice(i).join('.'))) &&
+            !['gmial.com', 'gamil.com', 'hotmial.com'].includes(domain),
           400,
           'Check the spelling or use a permanent email address.',
         )
@@ -144,7 +149,26 @@ export function auth(app: FastifyInstance) {
         )
         if (demo) return { challenge, localCode: code }
         check(process.env.SMTP_URL && process.env.MAIL_FROM, 503, 'Email unavailable.')
-        await createTransport(process.env.SMTP_URL).sendMail({
+        const smtp = new URL(process.env.SMTP_URL)
+        check(
+          ['smtp:', 'smtps:'].includes(smtp.protocol) && smtp.hostname,
+          503,
+          'Email unavailable.',
+        )
+        const secure = smtp.protocol === 'smtps:' || smtp.port === '465'
+        await createTransport({
+          host: smtp.hostname,
+          port: Number(smtp.port) || (secure ? 465 : 587),
+          secure,
+          requireTLS: true,
+          tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
+          auth: smtp.username
+            ? { user: decodeURIComponent(smtp.username), pass: decodeURIComponent(smtp.password) }
+            : undefined,
+          connectionTimeout: 5000,
+          greetingTimeout: 5000,
+          socketTimeout: 10000,
+        }).sendMail({
           to: email,
           from: process.env.MAIL_FROM,
           subject: 'Civictwine verification',

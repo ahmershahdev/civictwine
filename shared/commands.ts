@@ -7,7 +7,7 @@ export const line = (max: number) =>
     .trim()
     .min(1)
     .max(max)
-    .regex(/^[^\u0000]+$/)
+    .refine((value) => !value.includes('\0'))
 const body = line(2000),
   title = line(100),
   reason = line(500)
