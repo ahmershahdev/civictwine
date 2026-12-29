@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { TOTP } from 'otpauth'
 async function checkAccessibility(page: Page) {
@@ -603,4 +603,83 @@ test('switch groups, find a handle and take back a pending offer @isolated', asy
   await profile.click()
   await page.locator('.account .choices').getByText('Sign out').click()
   await expect(page.getByLabel('Demo profile')).toBeVisible()
+})
+
+test('two neighbors coordinate help through assignment, completion and feedback @isolated', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } })
+  const volunteer = await context.newPage()
+  const title = 'Water the community garden'
+  const card = (p: Page) => p.locator('main article').filter({ hasText: title })
+  try {
+    await page.goto('/')
+    await page.getByRole('navigation').getByText('Help board', { exact: true }).click()
+    await page.locator('main').getByText('Ask for help', { exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('What do you need?').fill(title)
+    await dialog.getByLabel('Details').fill('Can someone water the seedlings on Friday?')
+    await dialog.getByRole('button', { name: 'Post request' }).click()
+    await expect(card(page)).toContainText('No offers yet.')
+    const login = await volunteer.request.post('/api/demo', {
+      data: { id: 4 },
+      headers: { origin: baseURL!, 'x-civic': '1' },
+    })
+    expect(login.ok()).toBeTruthy()
+    await volunteer.goto('/')
+    await volunteer.getByRole('button', { name: 'Menu', exact: true }).click()
+    await volunteer.getByRole('dialog').getByText('Help board', { exact: true }).click()
+    await card(volunteer).getByText('Offer to help').click()
+    await expect(card(volunteer)).toContainText('Withdraw offer')
+    await expect(card(page)).toContainText('Lily Chen')
+    await card(page).getByText('Accept offer').click()
+    await expect(card(page)).toContainText('Assigned to Lily Chen')
+    await expect(card(volunteer)).toContainText('Mark complete')
+    await expect(card(volunteer).getByText('Withdraw offer')).toHaveCount(0)
+    await checkAccessibility(volunteer)
+    await card(volunteer).getByText('Mark complete').click()
+    await expect(card(volunteer)).toContainText('Completed')
+    await card(page).getByLabel('Public feedback').fill('The seedlings look great. Thank you!')
+    await card(page).getByRole('button', { name: 'Share feedback' }).click()
+    await expect(card(volunteer)).toContainText('The seedlings look great.')
+    await expect(card(page).getByLabel('Public feedback')).toHaveCount(0)
+    if (process.env.WEB_COVERAGE === '1') {
+      const snapshot = await volunteer.evaluate(
+        () => (globalThis as typeof globalThis & { __coverage__?: unknown }).__coverage__,
+      )
+      expect(snapshot).toBeDefined()
+      mkdirSync(info.outputPath('volunteer'), { recursive: true })
+      writeFileSync(info.outputPath('volunteer', 'coverage-final.json'), JSON.stringify(snapshot))
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+test('board outages leave settings accessible and allow a retry', async ({ page }) => {
+  const board = '**/api/1/board'
+  await page.route(board, (r) =>
+    r.fulfill({ status: 503, json: { error: 'Service unavailable.' } }),
+  )
+  await page.goto('/')
+  const retry = page.getByRole('button', { name: 'Reload neighborhood' })
+  await expect(retry).toBeVisible()
+  const profile = page.locator('header').getByRole('button', { name: 'Profile and settings' })
+  await profile.click()
+  await page.locator('.account .choices').getByText('Profile and settings').click()
+  await expect(page.getByLabel('Appearance')).toBeVisible()
+  await page.getByRole('navigation').getByText('Home feed', { exact: true }).click()
+  await expect(retry).toBeVisible()
+  await page.unroute(board)
+  await retry.click()
+  await expect(page.locator('main article').first()).toBeVisible()
+  await page.route('**/api/logout', (r) =>
+    r.fulfill({ status: 503, json: { error: 'Service unavailable.' } }),
+  )
+  await profile.click()
+  await page.locator('.account .choices').getByText('Sign out').click()
+  await expect(page.getByRole('status').filter({ hasText: 'Could not sign out' })).toBeVisible()
+  await expect(page.locator('main article').first()).toBeVisible()
 })
