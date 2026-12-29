@@ -43,7 +43,7 @@ export function account(app: FastifyInstance) {
   app.post('/api/profile', async (req) => {
     const u = await identify(req)
     const data = z
-      .strictObject({ name: line(60), region: z.string().trim().max(64), visible: z.boolean() })
+      .strictObject({ name: line(60), region: line(64).or(z.literal('')), visible: z.boolean() })
       .parse(req.body)
     await pool.query('update people set name=$2,region=$3,visible=$4 where id=$1 and not deleted', [
       u,
