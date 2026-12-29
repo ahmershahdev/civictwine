@@ -46,6 +46,17 @@ jobs:
           docker compose --profile app up --build -d api
           curl --fail --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:4310/health
           curl --fail --silent http://127.0.0.1:4310/ | grep -q 'Civictwine'
+      - name: Verify non-root runtime and native dependencies
+        run: |
+          docker compose --profile app exec -T api /usr/bin/node - <<'NODE'
+          const assert = require('node:assert/strict')
+          const sharp = require('sharp')
+          const argon2 = require('@node-rs/argon2')
+          assert.notEqual(process.getuid(), 0)
+          assert.ok(argon2.verifySync(argon2.hashSync('fixture'), 'fixture'))
+          sharp({create: {width: 4, height: 4, channels: 3, background: 'white'}})
+            .webp().toBuffer().then(bytes => assert.equal(bytes.toString('ascii', 8, 12), 'WEBP'))
+          NODE
       - name: Check API recovery after dependency outages
         run: |
           for dependency in redis db; do

@@ -4,7 +4,7 @@ COPY package*.json ./
 RUN npm ci --ignore-scripts --no-audit
 COPY . .
 RUN npm run build && npm prune --ignore-scripts --omit=dev --no-audit
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
+FROM cgr.dev/chainguard/glibc-dynamic:latest@sha256:2f24fad7f0c4ebec78c018db762824c9ba744d6f60f64b52915d323ed66253df
 WORKDIR /app
 COPY --from=build /usr/local/bin/node /usr/bin/node
 COPY --from=build /app/node_modules ./node_modules
@@ -14,4 +14,5 @@ COPY shared shared
 COPY server server
 COPY scripts/container.mjs scripts/container.mjs
 USER 65532:65532
-CMD ["/usr/bin/node","--import","tsx","scripts/container.mjs"]
+ENTRYPOINT ["/usr/bin/node"]
+CMD ["--import","tsx","scripts/container.mjs"]
