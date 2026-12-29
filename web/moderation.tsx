@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Select, api, Dialog, Form, time, type View } from './common'
+import { Select, Loading, api, Dialog, Form, time, type View } from './common'
 import type { Review, Role } from '../shared/model'
 export function Moderation({ v }: { v: View }) {
   const [mode, set] = useState('Reports'),
@@ -11,14 +11,24 @@ export function Moderation({ v }: { v: View }) {
     queryFn: () => api<Review>(v.g.id + '/review'),
     refetchInterval: 15000,
   })
-  if (error || !data)
-    return <p role="status">{error ? 'Review unavailable.' : 'Loading reports…'}</p>
+  if (error)
+    return (
+      <button className="secondary" onClick={v.refresh}>
+        Retry loading reports
+      </button>
+    )
+  if (!data) return <Loading preview>Loading reports…</Loading>
   const manager = v.g.role === 'manager'
   const member = data.members.find((m) => m.id === target)
   return (
-    <div className="stack">
+    <div className="stack review-panel">
       <div className="panel pad">
         <h2 dir="auto">{v.g.name}</h2>
+        <p className="mt-2">
+          {manager
+            ? 'As manager, you can assign roles, review reports and manage bans.'
+            : 'As moderator, you can review reports, approve members and suspend access for up to 30 days.'}
+        </p>
         <small>
           {data.stats.posts} posts · {data.stats.events} events · {data.stats.requests} requests
         </small>
@@ -54,7 +64,7 @@ export function Moderation({ v }: { v: View }) {
                 <small>Reason for report</small>
                 <p dir="auto">{r.reason}</p>
               </div>
-              {r.target !== v.home.me.id ? (
+              {!r.submitted ? (
                 <div className="row flex-wrap">
                   <button
                     className="secondary"
@@ -120,7 +130,9 @@ export function Moderation({ v }: { v: View }) {
                 m.id !== v.home.me.id &&
                 m.role !== 'manager' &&
                 (manager || m.role !== 'moderator') &&
-                (m.reason ? (
+                (m.permanent && !manager ? (
+                  <small>Only a manager can lift this ban.</small>
+                ) : m.reason ? (
                   <button
                     className="secondary"
                     onClick={() => v.act({ type: 'restore', id: m.id })}

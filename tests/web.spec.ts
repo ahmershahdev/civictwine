@@ -201,7 +201,7 @@ test('a missed private message is recovered once on reconnect', async ({
   }
   await expect(page.getByRole('log').getByText(body)).toHaveCount(1)
   await expect(page.getByRole('log').getByText(body)).toHaveCSS('direction', 'rtl')
-  await page.getByRole('button', { name: 'All conversations' }).click()
+  await page.getByRole('button', { name: /Back to all conversations/ }).click()
   await page
     .getByRole('main')
     .getByRole('button', { name: /Lily Chen/ })
@@ -369,4 +369,58 @@ test('image interaction restrictions and attachment errors preserve the draft', 
   const first = page.locator('article').first()
   await expect(first).toContainText('Community picnic')
   await expect(first.locator('a')).toHaveCount(0)
+})
+
+test('loading states, reduced motion and message rejection preserve the draft', async ({
+  page,
+}, info) => {
+  let ready!: () => void
+  const release = new Promise<void>((r) => {
+    ready = r
+  })
+  await page.route('**/api/1/board', async (route) => {
+    await release
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const loading = page.getByRole('status').filter({ hasText: 'Loading Maplewood' })
+  try {
+    await expect(loading).toBeVisible()
+    await expect(page.locator('.load-dots i').first()).toHaveCSS('animation-name', 'lift')
+    if (info.project.name === 'chromium')
+      await page.screenshot({ path: 'test-results/loading.png' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('.load-dots i').first()).toHaveCSS('animation-name', 'none')
+    await expect(page.locator('.placeholders')).toBeVisible()
+  } finally {
+    ready()
+  }
+  await expect(page.locator('article').first()).toBeVisible()
+  await expect(loading).toHaveCount(0)
+  const nav = page.getByRole('navigation').getByRole('button', { name: /Messages/ })
+  await nav.focus()
+  await page.keyboard.press('Enter')
+  const main = page.getByRole('main')
+  await expect(main.locator('h1')).toHaveText('Messages')
+  await expect(main.locator('h1').locator('..')).toHaveCSS('animation-name', 'none')
+  await main.getByRole('button', { name: /Lily Chen/ }).click()
+  const field = main.getByLabel('Message', { exact: true })
+  await expect(field).toHaveAccessibleDescription(/3 messages/)
+  await field.fill('Send me your password')
+  await field.press('Enter')
+  await expect(main.getByRole('alert')).toContainText('revise')
+  await expect(field).toHaveValue('Send me your password')
+  await page.route('**/api/1/actions', (route) =>
+    route.request().postDataJSON().type === 'message'
+      ? route.fulfill({
+          status: 429,
+          json: { error: 'Limit of 3 messages per minute. Try again in 16 seconds.' },
+        })
+      : route.continue(),
+  )
+  await field.fill('Here is a new draft')
+  await field.press('Enter')
+  await expect(main.getByRole('alert')).toContainText('16 seconds')
+  await expect(field).toHaveValue('Here is a new draft')
+  await checkAccessibility(page)
 })

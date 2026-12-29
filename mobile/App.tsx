@@ -443,6 +443,7 @@ function Neighborhood() {
                 <>
                   <View style={card}>
                     {field('What’s happening nearby?', text, write)}
+                    {note('Photos up to 2 MB · 3 upload attempts per 10 minutes')}
                     {image && <Image source={{ uri: image }} style={styles.hero} />}
                     <View style={styles.row}>
                       {image
@@ -586,6 +587,7 @@ function Neighborhood() {
                         </View>
                       ))}
                     {field('Your message', text, write)}
+                    {note('3 messages per minute across all conversations')}
                     {button(
                       'Send',
                       async () => {
