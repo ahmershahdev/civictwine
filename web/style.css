@@ -1288,3 +1288,133 @@ textarea {
     font-size: 13px;
   }
 }
+
+.dropdown {
+  position: relative;
+  min-width: 0;
+}
+.dropdown.account {
+  flex: none;
+}
+.dropdown .profile {
+  min-height: 44px;
+}
+.dropdown.compact {
+  display: none;
+}
+.dropdown .caret {
+  transition: rotate 160ms var(--ease);
+}
+.dropdown [aria-expanded='true'] .caret {
+  rotate: 180deg;
+}
+.dropdown .location[aria-expanded='true'] {
+  border-color: var(--green);
+}
+.groups > .location {
+  margin-bottom: 0;
+}
+.dropdown.groups {
+  margin-bottom: 20px;
+}
+.choices {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 7px);
+  z-index: 4;
+  max-height: min(390px, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 10px 26px #0d251920,
+    0 2px 4px #0d251909;
+  border-radius: 15px;
+  text-align: start;
+  font-size: 15px;
+  animation: arrive 160ms var(--ease);
+}
+.choices[hidden] {
+  display: none;
+}
+.account .choices,
+.compact .choices {
+  inset-inline-start: auto;
+  width: min(258px, 90vw);
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+  font-weight: 600;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.choices > small,
+.identity {
+  padding: 8px 12px;
+}
+.identity {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 5px;
+}
+.identity small {
+  color: var(--green);
+}
+.choices button:hover,
+.choices button:focus-visible {
+  background: var(--hover);
+}
+.choices button[aria-current] {
+  background: var(--tint);
+  color: var(--green);
+}
+.choices button.more {
+  color: var(--green);
+  margin-top: 5px;
+}
+.choices svg {
+  flex: none;
+}
+.choices bdi {
+  overflow-wrap: anywhere;
+}
+.offer-status {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+@media (max-width: 780px) {
+  .dropdown.compact {
+    display: block;
+    margin-inline-start: auto;
+    max-width: 100%;
+  }
+  .compact .link {
+    min-height: 44px;
+    gap: 5px;
+    font-size: 13px;
+    max-width: 100%;
+  }
+  .compact .link span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .compact .link svg {
+    flex: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choices {
+    animation: none;
+  }
+  .dropdown .caret {
+    transition: none;
+  }
+}

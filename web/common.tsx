@@ -131,7 +131,7 @@ export function Dialog({
     el.querySelector<HTMLElement>('[data-initial-focus="true"]')?.focus()
     return () => {
       el.close()
-      if (previous instanceof HTMLElement) previous.focus()
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
   }, [])
   return (

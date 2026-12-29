@@ -12,8 +12,6 @@ import {
   Search,
   Settings,
   Plus,
-  ChevronDown,
-  MapPin,
   Menu,
   UsersRound,
   ShieldCheck,
@@ -27,7 +25,6 @@ import { canReview, type Home, type Board, type Group } from '../shared/model'
 import {
   Select,
   api,
-  Avatar,
   Brand,
   Dialog,
   Form,
@@ -38,6 +35,7 @@ import {
   type View,
 } from './common'
 import { Feed, Composer, Sidebar } from './feed'
+import { GroupSwitcher, ProfileMenu } from './menus'
 import { Pages } from './pages'
 import './style.css'
 const cache = new QueryClient({
@@ -287,6 +285,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
           'complete',
           'assign',
           'offer',
+          'withdrawOffer',
           'feedback',
           'remove',
         ].includes(cmd.type)
@@ -300,11 +299,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
   const unread = board.messages.filter((m) => m.recipient === home.me.id && !m.seen).length
   const nav = (
     <nav aria-label="Main navigation">
-      <button className="location" onClick={() => go('Explore')}>
-        <MapPin size={21} />
-        <span>{g.name}</span>
-        <ChevronDown className="ml-auto" size={18} />
-      </button>
+      <GroupSwitcher v={v} />
       {(
         [
           ['Home feed', House],
@@ -337,17 +332,20 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
             <Plus size={19} />
           </button>
         </div>
-        {groups.slice(1, 6).map((group, i) => {
-          const Icon = [Sprout, Footprints, BookOpen, UsersRound][Math.min(i, 3)]
-          return (
-            <button className="navitem group" key={group.id} onClick={() => choose(group.id)}>
-              <span className={'glyph c' + i}>
-                <Icon size={18} />
-              </span>
-              {group.name}
-            </button>
-          )
-        })}
+        {groups
+          .filter((group) => group.id !== g.id)
+          .slice(0, 5)
+          .map((group, i) => {
+            const Icon = [Sprout, Footprints, BookOpen, UsersRound][Math.min(i, 3)]
+            return (
+              <button className="navitem group" key={group.id} onClick={() => choose(group.id)}>
+                <span className={'glyph c' + i}>
+                  <Icon size={18} />
+                </span>
+                {group.name}
+              </button>
+            )
+          })}
         <button className="link mt-2" onClick={() => go('Explore')}>
           Browse groups
           <ChevronRight size={16} />
@@ -404,14 +402,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
               <Bell />
               {board.notices.some((n) => !n.seen) && <span className="unread" />}
             </button>
-            <button
-              className="row gap-1 profile"
-              aria-label="Profile and settings"
-              onClick={() => go('Settings')}
-            >
-              <Avatar person={home.me} />
-              <ChevronDown className="wide" size={16} />
-            </button>
+            <ProfileMenu v={v} />
           </div>
         </div>
       </header>
@@ -438,14 +429,9 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
           )}
           <div className="between mb-5" aria-live="polite">
             <h1>{page === 'Home feed' ? 'Neighborhood feed' : page}</h1>
-            {!!g.id && page === 'Home feed' && (
-              <button className="mobile link" onClick={() => go('Explore')}>
-                <MapPin size={16} />
-                {g.name}
-              </button>
-            )}
+            {!!g.id && page === 'Home feed' && <GroupSwitcher v={v} compact />}
           </div>
-          {result.isLoading ? (
+          {result.isLoading && page !== 'Settings' && page !== 'Explore' ? (
             <Loading preview>Loading {g.name}…</Loading>
           ) : result.error && page !== 'Explore' && page !== 'Settings' ? (
             <button className="secondary" onClick={refresh}>
@@ -498,17 +484,22 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
 }
 function App() {
   const [signed, setSigned] = useState(!localStorage.getItem('signedOut'))
-  const config = useQuery({ queryKey: ['config'], queryFn: () => api<Config>('config') })
+  const configQuery = {
+    queryKey: ['config'],
+    queryFn: () => api<Config>('config'),
+    staleTime: 60000,
+  }
+  const config = useQuery(configQuery)
   const home = useQuery({
     queryKey: ['home'],
-    enabled: signed && !!config.data,
+    enabled: signed,
     refetchInterval: 45000,
     queryFn: async () => {
       try {
         return await api<Home>('home')
       } catch (e) {
         if (!(e instanceof NetworkError && e.status === 401)) throw e
-        const id = config.data?.profiles[0]?.id
+        const id = (await cache.ensureQueryData(configQuery)).profiles[0]?.id
         if (id && !sessionStorage.getItem('visited')) {
           sessionStorage.setItem('visited', 'yes')
           await api('demo', { id })
@@ -534,7 +525,7 @@ function App() {
         <Loading>Loading your neighborhood…</Loading>
       </main>
     )
-  if (!signed || !home.data)
+  if (!signed || !home.data) {
     return (
       <Login
         config={config.data}
@@ -545,6 +536,7 @@ function App() {
         }}
       />
     )
+  }
   return (
     <Workspace
       key={home.data.me.id}
