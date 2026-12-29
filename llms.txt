@@ -1,6 +1,6 @@
 # Civictwine
 
-> Civictwine is a neighborhood network in development. The documentation distinguishes the implemented demo from outstanding release requirements.
+> Civictwine is a local neighborhood network demo. Release remains blocked. The verification report lists the remaining work for milestones M8 through M10.
 
 - [README](https://github.com/ahmershahdev/civictwine/blob/main/README.md)
 - [Wiki](https://github.com/ahmershahdev/civictwine/wiki)

@@ -4,7 +4,7 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 105 passing tests and 83.99% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Local demo only. Release blocked.** The [verification report](docs/VERIFICATION.md) records 134 passing tests and 92.49% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
@@ -19,7 +19,19 @@ Civictwine includes a browser website and an Expo app for Android and iOS. Use t
 | No deployment | Loopback Docker demo, browser workflows, seed and restore, local verification codes, dependency inventories and CI | Public hosting, production mail delivery, public indexing, signed distribution and a live release |
 | No connected phone | Android 15 emulator smoke test with Expo Go, JavaScript exports, Jest tests, simulated permissions, link handling, offline replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
 
-The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
+The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [milestone history](https://github.com/ahmershahdev/civictwine/milestones?state=closed).
+
+### Local demo closeout
+
+On December 30, 2026 the owner approved closing M8–M10 for the local demo with unfinished release work explicitly deferred. The unchecked requirements remain release blockers. No deployment, release tag or distribution package is planned for this handoff.
+
+| Milestone | Verified locally | Deferred before release |
+| --- | --- | --- |
+| [M8](https://github.com/ahmershahdev/civictwine/issues/8) | Desktop and phone-width layouts, keyboard and axe checks, role restrictions, upload limits, recovery, dependency and runtime scans | Manual screen-reader speech checks, full security control review, native release review and wider overload testing |
+| [M9](https://github.com/ahmershahdev/civictwine/issues/9) | Server, mobile component and three-engine browser tests, Android emulator smoke test, five and ten sessions, throttling, recovery and a 30-minute soak | 100% branch coverage, complete role and device matrix, expanded mutation and stress tests, standalone Android and iOS automation and native performance measurements |
+| [M10](https://github.com/ahmershahdev/civictwine/issues/10) | Clean CI build, local Docker demo, restore, dependency inventories, screenshots and documentation | Rerun the full release workflow after M8 and M9 pass, review updated inventories and obtain separate release approval |
+
+Windows supports the Android emulator used here. It has no local Xcode or iOS simulator. The owner excluded public deployment and testing on a connected phone. Those scope decisions do not waive the release requirements for emulator testing, security or coverage.
 
 ## Switching groups and finding neighbors
 

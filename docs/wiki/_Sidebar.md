@@ -7,4 +7,4 @@
 - [Security](../SECURITY-ENGINEERING.md)
 - [Quality](../QUALITY.md)
 - [Verification](../VERIFICATION.md)
-- [Milestones](https://github.com/ahmershahdev/civictwine/milestones)
+- [Milestone history](https://github.com/ahmershahdev/civictwine/milestones?state=closed)
