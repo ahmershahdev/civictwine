@@ -41,6 +41,10 @@ export const command = z.discriminatedUnion('type', [
     kind: z.enum(['message', 'post', 'reply', 'request']),
     reason: evidence(500),
   }),
+  action('withdraw', { id }),
+  action('decide', { id, publish: z.boolean(), reason: line(250).optional() }).refine((a) =>
+    a.publish ? a.reason === undefined : !!a.reason,
+  ),
   action('resolve', { id, remove: z.boolean() }),
   action('role', {
     id,

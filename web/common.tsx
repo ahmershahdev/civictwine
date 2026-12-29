@@ -20,6 +20,7 @@ export type Page =
   | 'Moderation'
   | 'Settings'
   | 'Notifications'
+export type ActionResult = { code?: string; held?: number; replayed?: boolean }
 export type View = {
   home: Home
   g: Group
@@ -28,8 +29,8 @@ export type View = {
   query: string
   go: (page: Page) => void
   choose: (group: number) => void
-  run: (cmd: Command, group?: number, operation?: string) => Promise<{ code?: string }>
-  act: (cmd: Command, group?: number) => Promise<{ code?: string } | undefined>
+  run: (cmd: Command, group?: number, operation?: string) => Promise<ActionResult>
+  act: (cmd: Command, group?: number) => Promise<ActionResult | undefined>
   refresh: () => Promise<void>
   tell: (message: string) => void
   chat: (id: number) => void

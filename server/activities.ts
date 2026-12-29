@@ -28,10 +28,7 @@ export async function activities(
   g: number,
   u: number,
   role: Role,
-  a: Extract<
-    Command,
-    { type: 'event' | 'rsvp' | 'request' | 'offer' | 'assign' | 'complete' | 'feedback' }
-  >,
+  a: Extract<Command, { type: 'event' | 'rsvp' | 'offer' | 'assign' | 'complete' | 'feedback' }>,
 ) {
   if (a.type === 'event') {
     check(canHost(role))
@@ -88,16 +85,6 @@ export async function activities(
       if (queue[event.capacity] && queue.slice(0, event.capacity).includes(u))
         await notify(db, g, queue[event.capacity], 'A spot opened up. Your RSVP is confirmed.')
     }
-    return
-  }
-  if (a.type === 'request') {
-    await limit(u, 'request', a.title + ' ' + a.body)
-    await db.query('insert into requests(community,author,title,body) values($1,$2,$3,$4)', [
-      g,
-      u,
-      a.title,
-      a.body,
-    ])
     return
   }
   const task = (

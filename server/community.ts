@@ -1,3 +1,4 @@
+import { submit, decide, reviewReason } from './moderation'
 import { limit } from './limits'
 import { audit, check, digest, token, transaction, type DB } from './db'
 import { authorize, visiblePeople } from './read'
@@ -173,18 +174,13 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
     case 'role':
     case 'resolve':
       return manage(db, g, u, role, a)
-    case 'post': {
-      await limit(u, 'post', a.body)
-      const post = (
-        await db.query(
-          'insert into posts(community,author,body,category) values($1,$2,$3,$4) returning id',
-          [g, u, a.body, a.category],
-        )
-      ).rows[0]
-      if (image) await db.query('insert into images values($1,$2)', [post.id, image])
-      return
-    }
+    case 'decide':
+    case 'withdraw':
+      return decide(db, g, u, role, a)
+    case 'request':
+    case 'post':
     case 'reply':
+      return submit(db, g, u, a, image)
     case 'remove':
     case 'react': {
       const post = (
@@ -211,17 +207,12 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
         return
       }
       if (post.author !== u) await neighbor(db, g, u, post.author)
-      if (a.type === 'reply') {
-        await limit(u, 'reply', a.body)
-        await db.query('insert into replies(post,author,body) values($1,$2,$3)', [a.id, u, a.body])
-        if (post.author !== u) await notify(db, g, post.author, 'A neighbor replied to your post.')
-      } else
-        await db.query(
-          a.active
-            ? 'insert into reactions values($1,$2,$3) on conflict do nothing'
-            : 'delete from reactions where post=$1 and person=$2 and kind=$3',
-          [a.id, u, a.kind],
-        )
+      await db.query(
+        a.active
+          ? 'insert into reactions values($1,$2,$3) on conflict do nothing'
+          : 'delete from reactions where post=$1 and person=$2 and kind=$3',
+        [a.id, u, a.kind],
+      )
       return
     }
     case 'relationship':
@@ -242,6 +233,11 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
       return
     case 'message':
       await neighbor(db, g, u, a.id)
+      check(
+        !reviewReason(a.body),
+        400,
+        'Please revise this message. Remove shortened links or requests for payment or personal details.',
+      )
       await limit(u, 'message', a.body)
       await db.query('insert into messages(community,sender,recipient,body) values($1,$2,$3,$4)', [
         g,
@@ -316,8 +312,24 @@ export async function execute(
       return { replayed: true }
     }
     const result = await apply(db, user, group, action, image)
-    const description = action.type === 'role' ? 'role:' + action.role : action.type
-    await audit(db, user, group, description, request, 'id' in action ? action.id : undefined)
+    const description =
+      result && 'held' in result
+        ? 'hold:' + action.type
+        : action.type === 'decide'
+          ? action.publish
+            ? 'publish'
+            : 'decline'
+          : action.type === 'role'
+            ? 'role:' + action.role
+            : action.type
+    await audit(
+      db,
+      user,
+      group,
+      description,
+      request,
+      result && 'held' in result ? result.held : 'id' in action ? action.id : undefined,
+    )
     return result ?? { ok: true }
   })
 }

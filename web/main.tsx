@@ -33,6 +33,7 @@ import {
   Form,
   NetworkError,
   Loading,
+  type ActionResult,
   type Page,
   type View,
 } from './common'
@@ -164,7 +165,15 @@ function Login({ config, ready }: { config: Config; ready: () => void }) {
     </main>
   )
 }
-const empty: Board = { posts: [], requests: [], messages: [], people: [], events: [], notices: [] }
+const empty: Board = {
+  pending: [],
+  posts: [],
+  requests: [],
+  messages: [],
+  people: [],
+  events: [],
+  notices: [],
+}
 function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }) {
   const groups = home.groups.filter((g) => g.status === 'member')
   const [selected, select] = useState(groups[0]?.id)
@@ -263,7 +272,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
       }
     },
     run: async (cmd, group = g.id, operation) => {
-      const result = await api<{ code?: string }>(group + '/actions', cmd, operation)
+      const result = await api<ActionResult>(group + '/actions', cmd, operation)
       if (
         [
           'react',
@@ -284,6 +293,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
       ) {
         await cache.invalidateQueries({ queryKey: key })
       } else await refresh()
+      if (result.held) tell('Sent for review. Track it in your home feed.')
       return result
     },
   }
