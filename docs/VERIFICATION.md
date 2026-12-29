@@ -9,9 +9,9 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Native Jest component and adapter tests | 5 passed |
 | Playwright desktop, narrow menu and manager flows | 18 passed across Chromium, Firefox and WebKit |
 | Branch coverage across 27 application modules | 755 of 1,051 branches, 71.83% |
-| Lines, statements and functions | 75.54%, 74.64% and 67.36% respectively |
+| Lines, statements and functions | 75.54%, 74.59% and 67.05% respectively |
 
-The [test summary](evidence/test-summary.txt) records the final run. The coverage command correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
+The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after the connection recovery fix. The coverage command correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
 
 ## Milestone assessment
 
@@ -43,6 +43,8 @@ The [test summary](evidence/test-summary.txt) records the final run. The coverag
 
 ## Local checks
 
+In an isolated Compose project, stopping Redis caused a failed readiness probe and restarting it restored service. Stopping PostgreSQL initially terminated the API because the pool reported an idle connection error without a listener. With the fix, each dependency outage returned HTTP 500 from readiness. Restarting the dependency restored HTTP 200 without restarting the API. A separate API restart preserved all 12 seeded residents. The regression check stops and starts each dependency on the disposable CI runner.
+
 The [clean GitHub runner](https://github.com/ahmershahdev/civictwine/actions/runs/52561214434) installed both lockfiles, ran the application checks, exported the Android and iOS bundles, passed all three browser suites, restored the seeded database and started the Docker demo. Pull requests run the behavioral checks. A manual release run also enforces full branch coverage.
 
 The initial browser test used an exact text locator that included option text. Targeting the Topic combobox by accessible role fixed that test. A cold React Native startup also exceeded the default five-second Jest timeout. The sign-in test now allows 30 seconds for the first render. A clean Linux run timed out on the Firefox registration flow after Chromium had exercised the same seeded profiles and shared request limits. Each browser now runs against a newly migrated PostgreSQL database and a separate Redis namespace. The application limits and coverage gate remain unchanged.
@@ -56,7 +58,7 @@ The [desktop grid](evidence/screens.webp) and [narrow browser grid](evidence/nar
 
 The running image returned 200 for readiness, 401 for an anonymous profile request and 404 for unknown paths. Separate HTML requests supplied distinct script nonces. Both npm audits reported zero known advisories after updating the mobile test stack and overriding affected transitive versions. Gitleaks reported no leaks in a local source snapshot. These checks establish neither comprehensive security nor compliance. The Compose API starts as a non-root process. Its health endpoint checks PostgreSQL and Redis. Media tests use a deterministic TCP stub for scanner faults. In a separate Compose check, ClamAV updated its signatures after DNS retries. The API converted a synthetic 48 by 48 PNG to WebP. It returned HTTP error code 400 from the scanner stage for the harmless [EICAR test string](https://www.eicar.org/download-anti-malware-testfile/) in memory. ClamAV logged the Eicar-Test-Signature detection.
 
-Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The verification workflow scans a saved copy of the built API image and retains the JSON report for 14 days. Review the image findings before a release. Manual release runs fail for any high or critical finding.
+Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The runtime now copies the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. Review the current image findings before a release. Manual release runs fail for any high or critical finding.
 
 ## Short read workload
 

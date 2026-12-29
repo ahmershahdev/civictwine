@@ -27,8 +27,8 @@ ok 6 [webkit] › tests/web.spec.ts › manager reviews a report, creates an inv
 
 Coverage across 27 application modules
 branches   755/1051   71.83%
-functions   289/429   67.36%
-lines   973/1288   75.54%
-statements   1054/1412   74.64%
+functions   289/431   67.05%
+lines   976/1292   75.54%
+statements   1057/1417   74.59%
 
 Exit status 1. Release requires 100% branch coverage in every application module.
