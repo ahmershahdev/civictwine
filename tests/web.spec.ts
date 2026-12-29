@@ -435,8 +435,20 @@ test('private review allows withdrawal, explains declines and publishes only wit
     page.getByRole('navigation').getByRole('button', { name, exact: true })
   const submit = async (body: string) => {
     await page.getByRole('button', { name: 'Create post', exact: true }).click()
-    await modal.locator('textarea').fill(body)
-    await modal.getByRole('button', { name: 'Post to community' }).click()
+    const text = modal.locator('textarea')
+    await text.fill(body)
+    await expect(text).toHaveValue(body)
+    const send = modal.getByRole('button', { name: 'Post to community' })
+    await send.focus()
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith('/actions') && r.request().postDataJSON()?.type === 'post',
+        { timeout: 15000 },
+      ),
+      send.press('Enter'),
+    ])
+    expect(response.status(), await response.text()).toBe(200)
+    expect((await response.json()).held).toBeGreaterThan(0)
     await expect(modal).toHaveCount(0)
     await expect(main.locator('.held').filter({ hasText: body })).toBeVisible()
     await expect(main.locator('article').filter({ hasText: body })).toHaveCount(0)
