@@ -452,6 +452,32 @@ function Neighborhood() {
                       {button('Post', post, true)}
                     </View>
                   </View>
+                  {board?.pending?.map((item) => (
+                    <View key={item.id} style={card}>
+                      {copy('Waiting for review')}
+                      {note(item.reason + ' · Private for up to 7 days')}
+                      {item.submission.title && copy(item.submission.title)}
+                      {copy(item.submission.body)}
+                      {button('Withdraw', () =>
+                        Alert.alert('Withdraw submission?', 'This removes your text from review.', [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'Withdraw',
+                            style: 'destructive',
+                            onPress: () => run(() => act({ type: 'withdraw', id: item.id })),
+                          },
+                        ]),
+                      )}
+                    </View>
+                  ))}
+                  {board?.notices
+                    ?.filter((n) => !n.seen)
+                    .slice(0, 3)
+                    .map((n) => (
+                      <View key={n.id} style={card}>
+                        {copy(n.body)}
+                      </View>
+                    ))}
                   {drafts
                     .filter((d) => d.group === group)
                     .map((d) => (
