@@ -44,4 +44,7 @@ if (process.argv[2] === 'e2e') {
         await isolated([...suite, '--grep', '@isolated', output + '/review'])
       }
     }
-} else await isolated(['node_modules/vitest/vitest.mjs', 'run', ...process.argv.slice(2)])
+} else {
+  if (!existsSync('dist/index.html')) run(['node_modules/vite/bin/vite.js', 'build'])
+  await isolated(['node_modules/vitest/vitest.mjs', 'run', ...process.argv.slice(2)])
+}

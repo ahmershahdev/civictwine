@@ -5,7 +5,9 @@ const results = istanbul.createCoverageMap({})
 for (const dir of [
   'coverage',
   'mobile/coverage',
-  ...['chromium', 'firefox', 'webkit'].map((browser) => 'test-results/' + browser),
+  ...['chromium', 'firefox', 'webkit'].flatMap((browser) =>
+    ['general', 'review'].map((suite) => join('test-results', browser, suite)),
+  ),
 ]) {
   const files = readdirSync(dir, { recursive: true }).filter((f) =>
     /(^|[\\/])coverage-final\.json$/.test(f),
@@ -15,6 +17,10 @@ for (const dir of [
     const coverage = JSON.parse(readFileSync(join(dir, f), 'utf8'))
     for (const [path, data] of Object.entries(coverage)) {
       if (dir === 'coverage' && !/^(server|shared)[\\/]/.test(relative('.', path))) continue
+      for (const [id, hits] of Object.entries(data.b)) {
+        if (hits.some((count) => !Number.isSafeInteger(count) || count < 0))
+          throw Error('Invalid branch counts for ' + relative('.', path) + ' at branch ' + id)
+      }
       results.addFileCoverage(data)
     }
   }

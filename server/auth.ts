@@ -136,50 +136,45 @@ export function auth(app: FastifyInstance) {
             : !!user
       const challenge = token()
       const passwordHash = mode === 'login' ? undefined : await hash(password, options)
-      if (valid) {
-        const code = randomInt(10000000, 100000000).toString()
-        await redis.set(
-          prefix + 'auth:' + challenge,
-          JSON.stringify({
-            email,
-            mode,
-            name,
-            passwordHash,
-            proof: sign(challenge + code),
-            user: user?.id,
-            version: user ? digest(user.password) : undefined,
-          }),
-          'EX',
-          600,
-        )
-        if (demo) return { challenge, localCode: code }
-        check(process.env.SMTP_URL && process.env.MAIL_FROM, 503, 'Email unavailable.')
-        const smtp = new URL(process.env.SMTP_URL)
-        check(
-          ['smtp:', 'smtps:'].includes(smtp.protocol) && smtp.hostname,
-          503,
-          'Email unavailable.',
-        )
-        const secure = smtp.protocol === 'smtps:' || smtp.port === '465'
-        await createTransport({
-          host: smtp.hostname,
-          port: Number(smtp.port) || (secure ? 465 : 587),
-          secure,
-          requireTLS: true,
-          tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
-          auth: smtp.username
-            ? { user: decodeURIComponent(smtp.username), pass: decodeURIComponent(smtp.password) }
-            : undefined,
-          connectionTimeout: 5000,
-          greetingTimeout: 5000,
-          socketTimeout: 10000,
-        }).sendMail({
-          to: email,
-          from: process.env.MAIL_FROM,
-          subject: 'Civictwine verification',
-          text: 'Your single-use ' + mode + ' code is ' + code + '. It expires in ten minutes.',
-        })
-      }
+      if (!valid) return { challenge }
+      const code = randomInt(10000000, 100000000).toString()
+      await redis.set(
+        prefix + 'auth:' + challenge,
+        JSON.stringify({
+          email,
+          mode,
+          name,
+          passwordHash,
+          proof: sign(challenge + code),
+          user: user?.id,
+          version: user ? digest(user.password) : undefined,
+        }),
+        'EX',
+        600,
+      )
+      if (demo) return { challenge, localCode: code }
+      check(process.env.SMTP_URL && process.env.MAIL_FROM, 503, 'Email unavailable.')
+      const smtp = new URL(process.env.SMTP_URL)
+      check(['smtp:', 'smtps:'].includes(smtp.protocol) && smtp.hostname, 503, 'Email unavailable.')
+      const secure = smtp.protocol === 'smtps:' || smtp.port === '465'
+      await createTransport({
+        host: smtp.hostname,
+        port: Number(smtp.port) || (secure ? 465 : 587),
+        secure,
+        requireTLS: true,
+        tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
+        auth: smtp.username
+          ? { user: decodeURIComponent(smtp.username), pass: decodeURIComponent(smtp.password) }
+          : undefined,
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 10000,
+      }).sendMail({
+        to: email,
+        from: process.env.MAIL_FROM,
+        subject: 'Civictwine verification',
+        text: 'Your single-use ' + mode + ' code is ' + code + '. It expires in ten minutes.',
+      })
       return { challenge }
     },
   )
