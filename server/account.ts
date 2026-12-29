@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { audit, check, pool, transaction, digest } from './db'
-import { identify, session } from './auth'
+import { identify, session } from './session'
 import { line } from '../shared/commands'
 export function account(app: FastifyInstance) {
   app.post('/api/groups', async (req) => {
@@ -127,7 +127,7 @@ export function account(app: FastifyInstance) {
         'update requests set assignee=null where assignee=$1 and not done',
         'delete from reports where reporter=$1',
         'delete from members where person=$1',
-        "update people set deleted=true,name='Deleted neighbor',email=null,password=null,region='',avatar=null,admin=false where id=$1",
+        "update people set deleted=true,name='Deleted neighbor',email=null,password=null,authenticator=null,last_step=null,recovery='{}',region='',avatar=null,admin=false where id=$1",
       ])
         await db.query(sql, [u])
       await audit(db, u, null, 'delete', req.id)

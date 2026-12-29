@@ -7,7 +7,9 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { z } from 'zod'
-import { auth, identify } from './auth'
+import { auth } from './auth'
+import { identify } from './session'
+import { factors } from './factors'
 import { account } from './account'
 import { prefix, check, Failure, origin, secure, token, pool, redis, transaction } from './db'
 import { authorize, board, home, feed, review, visiblePeople } from './read'
@@ -81,6 +83,7 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
     return { ok: true }
   })
   auth(app)
+  factors(app)
   account(app)
   app.get('/api/home', async (req) => {
     const u = await identify(req)

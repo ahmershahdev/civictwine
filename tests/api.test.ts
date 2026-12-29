@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { TOTP } from 'otpauth'
 import { createServer } from 'node:net'
 import { readFile } from 'node:fs/promises'
 import { beforeAll, afterAll, expect, test } from 'vitest'
@@ -83,6 +84,47 @@ test('authentication, CSRF, privacy, verification replay, session revocation', a
   await call(13, 'delete', { confirm: 'DELETE' })
   await call(13, 'home', undefined, 401)
   await call(3, 'delete', { confirm: 'DELETE' }, 409)
+})
+test('authenticator enrollment, one-use recovery and reset enforcement', async () => {
+  const email = randomUUID() + '@example.org'
+  const password = randomUUID()
+  const verify = async (mode: string, factor?: string, expected = 200) => {
+    const challenge = (
+      await call(0, 'challenge', { mode, email, password, name: 'Auth test' })
+    ).json()
+    const r = await call(
+      0,
+      'verify',
+      { challenge: challenge.challenge, code: challenge.localCode, factor },
+      expected,
+    )
+    return String(r.headers['set-cookie']).split(';')[0]
+  }
+  sessions[17] = await verify('register')
+  sessions[18] = await verify('login')
+  await call(1, 'authenticator', { action: 'prepare', password }, 403)
+  await call(17, 'authenticator', { action: 'prepare', password: 'wrong' }, 400)
+  const { secret } = (await call(17, 'authenticator', { action: 'prepare', password })).json()
+  const totp = new TOTP({ secret })
+  const code = totp.generate()
+  const { codes } = (await call(17, 'authenticator', { action: 'enable', code })).json()
+  expect(new Set(codes).size).toBe(8)
+  await call(18, 'home', undefined, 401)
+  const { me } = (await call(17, 'home')).json<Home>()
+  expect(me.mfa).toBe(true)
+  const stored = (
+    await pool.query('select authenticator,recovery from people where id=$1', [me.id])
+  ).rows[0]
+  expect(stored.authenticator).not.toBe(secret)
+  expect(stored.recovery).not.toContain(codes[0])
+  await verify('login', code, 400)
+  await verify('reset', undefined, 400)
+  sessions[19] = await verify('login', codes[0])
+  await verify('login', codes[0], 400)
+  await call(19, 'authenticator', { action: 'disable', password, code: codes[1] })
+  await call(17, 'home', undefined, 401)
+  expect((await call(19, 'home')).json<Home>().me.mfa).toBe(false)
+  await call(19, 'delete', { confirm: 'DELETE' })
 })
 test('cross-community access and reporting boundaries', async () => {
   await act(1, { type: 'role', id: 2, role: 'manager' }, 403)

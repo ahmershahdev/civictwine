@@ -27,6 +27,8 @@ export type Me = {
   region: string
   visible: boolean
   admin: boolean
+  fixture: boolean
+  mfa: boolean
   email: string
 }
 export type Home = { me: Me; groups: Group[]; blocked: { id: number; name: string }[] }
