@@ -2,10 +2,16 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import istanbul from 'istanbul-lib-coverage'
 const results = istanbul.createCoverageMap({})
-for (const dir of ['coverage', 'mobile/coverage', 'test-results']) {
-  for (const f of readdirSync(dir).filter(
-    (f) => /^coverage-.*\.json$/.test(f) && f !== 'coverage-summary.json',
-  )) {
+for (const dir of [
+  'coverage',
+  'mobile/coverage',
+  ...['chromium', 'firefox', 'webkit'].map((browser) => 'test-results/' + browser),
+]) {
+  const files = readdirSync(dir, { recursive: true }).filter((f) =>
+    /(^|[\\/])coverage-final\.json$/.test(f),
+  )
+  if (!files.length) throw Error('Missing test results for ' + dir)
+  for (const f of files) {
     const coverage = JSON.parse(readFileSync(join(dir, f), 'utf8'))
     for (const [path, data] of Object.entries(coverage)) {
       if (dir === 'coverage' && !/^(server|shared)[\\/]/.test(relative('.', path))) continue
