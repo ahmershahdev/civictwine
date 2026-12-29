@@ -4,11 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="Meet your neighbors, plan events and lend a hand in your local Civictwine community.">
+<meta name="description" content="Find neighborhood events, share local updates, message neighbors and offer a helping hand in your Civictwine community.">
+<meta name="application-name" content="Civictwine">
+<meta name="color-scheme" content="light dark">
 <script type="text/javascript">
-  const theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
-  document.documentElement.dataset.theme = theme
-  localStorage.setItem('theme', theme)
+  try {
+    const theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('theme', theme)
+  } catch {}
+  for (const action of ['contextmenu', 'dragstart', 'selectstart']) {
+    document.addEventListener(action, event => {
+      if (event.target instanceof HTMLImageElement) event.preventDefault()
+    }, true)
+  }
 </script>
 <link rel="icon" href="/mark.svg">
 <title>Civictwine · Neighborhood feed</title>
