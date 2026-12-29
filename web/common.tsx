@@ -149,11 +149,13 @@ export function Form({
   submit,
   label,
   children,
+  disabled = false,
   danger = false,
 }: {
   submit: (fields: Record<string, string>) => Promise<unknown>
   label: string
   children?: ReactNode
+  disabled?: boolean
   danger?: boolean
 }) {
   const [busy, setBusy] = useState(false),
@@ -161,7 +163,7 @@ export function Form({
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
-    if (busy) return
+    if (busy || disabled) return
     setBusy(true)
     setError('')
     try {
@@ -178,14 +180,18 @@ export function Form({
     }
   }
   return (
-    <form className="stack" onSubmit={send}>
+    <form className="stack" onSubmit={send} onChange={() => setError('')}>
       {children}
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      <button type="submit" className={'primary ' + (danger ? 'danger' : '')} disabled={busy}>
+      <button
+        type="submit"
+        className={'primary ' + (danger ? 'danger' : '')}
+        disabled={busy || disabled}
+      >
         {busy ? <LoaderCircle className="animate-spin" /> : null}
         {label}
       </button>
