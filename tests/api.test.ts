@@ -3,7 +3,7 @@ import { TOTP } from 'otpauth'
 import { createServer } from 'node:net'
 import { readFile } from 'node:fs/promises'
 import { beforeAll, afterAll, expect, test } from 'vitest'
-import { pool, redis, origin, check } from '../server/db'
+import { pool, redis, origin, check, digest } from '../server/db'
 import { build } from '../server/app'
 import { dispatch } from '../server/worker'
 import type { Board, Home, Review } from '../shared/model'
@@ -13,6 +13,7 @@ const scanner = createServer((socket) => {
   socket.resume()
   socket.once('end', () => socket.end('stream: OK\0'))
 })
+const denied = randomUUID()
 const sessions: string[] = []
 const headers = { origin, 'x-civic': '1', 'content-type': 'application/json' }
 async function call(
@@ -43,7 +44,14 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => scanner.listen(0, '127.0.0.1', resolve))
   const address = scanner.address()
   if (!address || typeof address === 'string') throw Error('Scanner stub did not bind')
-  app = await build({ scannerPort: address.port })
+  const saved = process.env.BLOCKED_PASSWORD_DIGESTS
+  try {
+    process.env.BLOCKED_PASSWORD_DIGESTS = digest(denied)
+    app = await build({ scannerPort: address.port })
+  } finally {
+    if (saved === undefined) delete process.env.BLOCKED_PASSWORD_DIGESTS
+    else process.env.BLOCKED_PASSWORD_DIGESTS = saved
+  }
   for (let i = 1; i <= 12; i++)
     sessions[i] = (await call(0, 'demo', { id: i })).headers['set-cookie']!.toString().split(';')[0]
 })
@@ -436,4 +444,63 @@ test('rejects unsafe links across posts, messages and profiles without saving th
   const missing = await app.inject({ url: '/api/no-such-route', headers: { accept: 'text/html' } })
   expect(missing.statusCode).toBe(404)
   expect(missing.headers['content-type']).toContain('application/json')
+})
+
+test('private writes reject untrusted origins, encoded bodies and temporary mail domains', async () => {
+  for (const email of ['abc@sub.mailinator.com', 'abc@gmial.com']) {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/challenge',
+      remoteAddress: '127.0.0.2',
+      headers,
+      payload: { mode: 'register', name: 'New neighbor', email, password: randomUUID() },
+    })
+    expect(response.statusCode).toBe(400)
+    expect(response.json().error).toContain('permanent email')
+  }
+  for (const [extra, status] of [
+    [{ origin: 'https://example.org' }, 403],
+    [{ 'content-encoding': 'gzip' }, 415],
+    [{ 'content-type': 'application/jsonp' }, 403],
+  ] as const) {
+    const r = await app.inject({
+      method: 'POST',
+      url: '/api/demo',
+      headers: { ...headers, ...extra },
+      payload: { id: 1 },
+    })
+    expect(r.statusCode).toBe(status)
+  }
+})
+test('upload quotas apply before decoding and do not block another member', async () => {
+  const bad: Command = {
+    type: 'post',
+    category: 'General',
+    body: 'Invalid attachment',
+    image: 'data:image/png;base64,AAAA',
+  }
+  for (let i = 0; i < 10; i++) await act(9, bad, 400)
+  const rejected = await act(9, bad, 429)
+  expect(rejected.json().error).toContain('uploading')
+  await act(10, bad, 400)
+  const tooLarge = await act(
+    10,
+    { ...bad, image: 'data:image/jpeg;base64,' + 'A'.repeat(2700000) },
+    413,
+  )
+  expect(tooLarge.json().error).toContain('2 MB')
+}, 30000)
+
+test('local password screening covers both signup and recovery', async () => {
+  for (const mode of ['register', 'reset']) {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/challenge',
+      headers,
+      remoteAddress: '127.0.0.3',
+      payload: { mode, password: denied, name: 'New neighbor', email: 'test@example.org' },
+    })
+    expect(response.statusCode).toBe(400)
+    expect(response.json().error).toContain('common passwords')
+  }
 })

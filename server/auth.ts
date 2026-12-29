@@ -60,6 +60,15 @@ const disposable = new Set([
     .filter(Boolean),
 ])
 export function auth(app: FastifyInstance) {
+  const blocked = new Set(
+    (process.env.BLOCKED_PASSWORD_DIGESTS ?? '')
+      .split(',')
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean),
+  )
+  for (const entry of blocked) {
+    if (!/^[a-f0-9]{64}$/.test(entry)) throw Error('Invalid blocked password list')
+  }
   app.get('/api/config', async () => ({
     demo,
     profiles: demo
@@ -99,6 +108,7 @@ export function auth(app: FastifyInstance) {
         check(
           password.length >= 15 &&
             new Set(password).size > 5 &&
+            !blocked.has(digest(password)) &&
             !/password|123456789|qwerty|letmein/i.test(password),
           400,
           'Use at least 15 characters and avoid common passwords.',

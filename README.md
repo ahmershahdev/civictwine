@@ -4,11 +4,30 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 50 passing tests and 71.83% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 63 passing tests and 73.69% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
 [View events, help, neighbors and settings at 390 px](docs/evidence/narrow.webp)
+
+## Local-only scope and exceptions
+
+Civictwine includes a browser website and an Expo app for Android and iOS. Use the website for the complete local demo. No public host or connected phone is required.
+
+| Owner-approved exception | What can be verified locally | What remains unverified |
+| --- | --- | --- |
+| No deployment | Loopback Docker demo, browser workflows, seed and restore, local verification codes, dependency inventories and CI | Public hosting, production mail delivery, public indexing, signed distribution and a live release |
+| No connected phone | Expo JavaScript exports, Jest component tests, simulated permissions, link handling, offline queue replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
+
+The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
+
+## Photos, links and broken pages
+
+- Choose a single JPEG, PNG or WebP up to 2,000,000 bytes. Each member gets ten upload attempts per minute across groups. The server checks the file signature, container length or end marker, MIME type and canonical base64 before scanning with ClamAV. Images must decode as a single frame with at most 16 million pixels. The server corrects orientation, strips metadata and saves only the compressed WebP, bounded to 1600 pixels per side and 2 MB. Compression can increase the size of a very small source.
+- A rejected, corrupt or unscanned file cannot be posted. Choose **Remove photo** to preserve your text and submit without an attachment. The original file is never offered for download. A scan reduces risk but cannot guarantee a file is harmless.
+- Use a complete HTTPS address for a link. Explicit URLs with unsafe schemes, embedded credentials, numeric hosts, local suffixes, unusual ports or malformed escapes are rejected. Addresses remain plain text. Civictwine does not open, preview or verify external sites. A valid address may still be broken or malicious.
+- The website suppresses image selection, dragging and the image context menu. Text can still be selected. These controls cannot prevent screenshots or saving an image that a member can already view.
+- [Try the 404 page](http://localhost:4310/missing). Unknown browser paths return a themed page with a home link. Unknown API paths return JSON. Both use HTTP 404. Private pages use descriptive titles, metadata, no-store caching and noindex. There are no public pages to submit to search engines.
 
 ## Run the local demo
 
@@ -17,7 +36,7 @@ The host checks use Node.js 22.19.0 and npm 10.9.3. Docker Compose runs the API 
 ```sh
 npm ci
 npm run setup
-docker compose --profile app up -d --build
+docker compose --profile app --profile media up -d --build
 ```
 
 Open [localhost:4310](http://localhost:4310) after the API starts. Check [service readiness](http://localhost:4310/health) or run `docker compose logs api`. The database and Redis listen on loopback ports 5419 and 6389. Stop services with `docker compose --profile app --profile media down`. The named database volume persists.
@@ -43,7 +62,7 @@ npm run build
 npm start
 ```
 
-Run `npm run build` again after web edits and refresh the browser. `npm run dev` builds the browser once and watches the API. Enable photo uploads with `docker compose --profile media up -d scanner`. ClamAV requires time, network access for signatures and additional memory. Uploads fail closed if scanning fails.
+Run `npm run build` again after web edits and refresh the browser. `npm run dev` builds the browser once and watches the API. For a host process, enable photo uploads with `docker compose --profile media up -d scanner`. ClamAV requires time, network access for signatures and additional memory. Uploads fail closed if scanning fails.
 
 ### Native app
 
@@ -63,6 +82,7 @@ The native app supports camera posts, pending text posts, chat, RSVPs, help offe
 | `CLAM_HOST` | ClamAV service on port 3310. |
 | `DOCKER_CLI` | Optional absolute path to the Docker executable for the restore check on nonstandard installations. |
 | `SMTP_URL`, `MAIL_FROM`, `BLOCKED_DOMAINS` | Use an SMTP URL with URL-encoded credentials. Implicit TLS on port 465 or `smtps` and required STARTTLS on other SMTP ports protect verification codes. Optional comma-separated domains also block subdomains. |
+| `BLOCKED_PASSWORD_DIGESTS` | Optional comma-separated SHA-256 hex digests of known compromised values. Registration and reset reject matches without a network lookup. Never put a password or a member database in this list. |
 | `PUSH_ENABLED` | Set to `1` only in a configured environment to enable outbound Expo push requests. |
 
 ## Verify changes

@@ -2,6 +2,10 @@
 
 The [verification report](VERIFICATION.md) records implementation progress, measured checks and release blockers. Unchecked items still require verification. Incrementally implement, test and verify each workstream. Dates remain open until estimated. Each milestone has one tracking issue with two detailed workstreams and explicit acceptance checks.
 
+## Local acceptance scope
+
+The owner excluded hosted deployment and physical-phone testing on December 29, 2026. M2 uses synthetic inbox codes and a local password denylist. M7 uses simulated permissions, retry and account isolation tests plus Android and iOS JavaScript exports. Real device delivery, hardware performance, operating system storage and production mail remain unverified. These exceptions do not waive independent M8 security and accessibility checks, the M9 coverage and performance gates or the M10 verification record. See the [scope and exceptions](https://github.com/ahmershahdev/civictwine#local-only-scope-and-exceptions).
+
 ## M1 - Product research, domain architecture and delivery foundation
 
 - [x] Define product scope, roles, journeys, original design and accessibility targets. Analyze at least three relevant design/product references and meaningful industry workflows. Document role/action matrix, logical ERD, architecture, domain invariants, security threats, data licensing and local sandbox boundaries. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
@@ -11,8 +15,8 @@ The [verification report](VERIFICATION.md) records implementation progress, meas
 
 ## M2 - Secure platform, identity and test foundation
 
-- [ ] Implement supported registration/invitation, verified normalized unique and non-disposable email policy, strong password authentication and MFA where accounts apply, scoped RBAC/tenancy, session/token lifecycle, admin bans/appeals and role/action tests.
-- [ ] Implement typed validation, protected API, CSRF and nonce CSP for browser surfaces, rate limits, authorization and safe projections, audit, quarantine scanning, signature/replay defense, secure local configuration, CI gates and baseline integration/smoke tests. Add mobile secure storage, native permissions, device/session lifecycle and offline safety.
+- [x] Implement supported registration/invitation, verified normalized unique and non-disposable email policy, strong password authentication and MFA where accounts apply, scoped RBAC/tenancy, session/token lifecycle, admin bans/appeals and role/action tests.
+- [x] Implement typed validation, protected API, CSRF and nonce CSP for browser surfaces, rate limits, authorization and safe projections, audit, quarantine scanning, signature/replay defense, secure local configuration, CI gates and baseline integration/smoke tests. Add mobile secure storage, native permissions, device/session lifecycle and offline safety.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -46,8 +50,8 @@ The [verification report](VERIFICATION.md) records implementation progress, meas
 
 ## M7 - Real-time and offline mobile resilience
 
-- [ ] Optimistic posting with reconciliation, safe draft queue, location permission and coarse geolocation, push and media cache.
-- [ ] Concurrent RSVP/assignment, feed pagination consistency, message reconnect/replay, abuse loads and mobile visual performance.
+- [x] Optimistic posting with reconciliation, safe draft queue, location permission and coarse geolocation, push and media cache.
+- [x] Concurrent RSVP/assignment, feed pagination consistency, message reconnect/replay, abuse loads and mobile visual performance.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -67,7 +71,7 @@ The [verification report](VERIFICATION.md) records implementation progress, meas
 
 ## M10 - Release validation, portfolio documentation and wiki
 
-- [ ] Reproduce clean clone build and seed, run full CI/coverage, E2E and 5/10-user scenarios, load/stress, security, data integrity and stack-specific evaluation. Fix release blockers and retest. Publish measured reports, reproducible commands, limitations, SBOM, local Docker demo and release tag. Hosted deployment optional.
+- [ ] Reproduce clean clone build and seed, run full CI/coverage, E2E and 5/10-user scenarios, load/stress, security, data integrity and stack-specific evaluation. Fix release blockers and retest. Publish measured reports, reproducible commands, limitations, SBOM, local Docker demo and release tag. Hosted deployment and public distribution are excluded.
 - [ ] Create original logo, actual architecture/ERD and stack diagrams (Mermaid), accurate setup, demo, API/user guides, model cards where appropriate, real screenshot grid (2x2 or 3x3) with alt text and aligned formatting. Update accurate public llms.txt/llms-full.txt and GitHub wiki/sidebar. Verify links and real evidence.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
