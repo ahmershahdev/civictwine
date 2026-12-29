@@ -418,6 +418,23 @@ textarea::placeholder {
   width: 22px;
   color: var(--muted);
 }
+.review-panel > .panel:first-child p {
+  margin-bottom: 12px;
+}
+.review-panel > .row {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.review-panel > .row button {
+  padding-inline: 4px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .review-panel > .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .navitem[aria-current] {
   background: var(--tint);
   font-weight: 700;
