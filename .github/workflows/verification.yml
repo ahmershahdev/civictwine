@@ -1,0 +1,53 @@
+name: Application verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: mobile
+      - run: npm audit && npm --prefix mobile audit
+      - run: npm run setup && npm run db && npm run migrate && npm run seed
+      - run: npm run format:check && npm run check && npm run build
+      - run: npm --prefix mobile run check && npm --prefix mobile test -- --coverage
+      - run: npm --prefix mobile run bundle
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
+      - run: npm run e2e && npm run restore:check
+      - name: Generate dependency inventories
+        run: |
+          npm sbom --package-lock-only --sbom-format=cyclonedx > platform-sbom.json
+          (cd mobile && npm sbom --package-lock-only --sbom-format=cyclonedx) > mobile-sbom.json
+      - name: Retain dependency inventories
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-inventories
+          path: |
+            platform-sbom.json
+            mobile-sbom.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build and smoke-test the Compose application
+        run: |
+          docker compose --profile app up --build -d api
+          curl --fail --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:4310/health
+          curl --fail --silent http://127.0.0.1:4310/ | grep -q 'Civictwine'
+      - name: Require full branch coverage for release
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run coverage
+      - if: always()
+        run: docker compose --profile app down

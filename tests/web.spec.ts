@@ -9,10 +9,7 @@ test.afterEach(async ({ page }, info) => {
       () => (globalThis as typeof globalThis & { __coverage__?: unknown }).__coverage__,
     )
     expect(coverage).toBeDefined()
-    writeFileSync(
-      'test-results/coverage-' + info.project.name + '-' + info.testId + '.json',
-      JSON.stringify(coverage),
-    )
+    writeFileSync(info.outputPath('coverage-final.json'), JSON.stringify(coverage))
   }
 })
 
