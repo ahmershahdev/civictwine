@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Civictwine",
+    "slug": "civictwine",
+    "version": "0.1.0",
+    "scheme": "civictwine",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "org.civictwine.app",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "org.civictwine.app"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Find your city to suggest nearby groups."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo to attach to a neighborhood post.",
+          "photosPermission": "Choose a photo for your neighborhood post.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "platforms": [
+      "android",
+      "ios"
+    ]
+  }
+}
