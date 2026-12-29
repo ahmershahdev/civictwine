@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import type { Message } from '../shared/model'
 import { Flag, ArrowLeft, MessageCircle } from 'lucide-react'
-import { Avatar, Empty, Form, Report, time, find, type View } from './common'
+import { api, Avatar, Empty, Form, Report, time, find, type View } from './common'
 export function Neighbors({ v }: { v: View }) {
   const [filter, set] = useState('')
   return (
@@ -57,14 +59,25 @@ export function Messages({ v }: { v: View }) {
   const [report, set] = useState<number>()
   const end = useRef<HTMLDivElement>(null)
   const mine = v.home.me.id
-  const messages = v.board.messages.filter((m) => m.sender === v.peer || m.recipient === v.peer)
+  const history = useInfiniteQuery({
+    queryKey: ['board', mine, v.g.id, 'messages', v.peer],
+    enabled: !!peer,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      api<Message[]>(
+        v.g.id + '/messages?peer=' + v.peer + (pageParam ? '&before=' + pageParam : ''),
+      ),
+    getNextPageParam: (page) => (page.length === 50 ? page[0].id : undefined),
+    refetchInterval: 30000,
+  })
+  const messages = history.data?.pages.slice().reverse().flat() ?? []
   const unseen = messages.some((m) => !m.seen && m.recipient === mine)
   useEffect(() => {
     if (unseen) void v.act({ type: 'read', id: v.peer })
   }, [unseen, v.peer])
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
-  }, [v.peer, messages.length])
+  }, [v.peer, messages.at(-1)?.id])
   if (!peer) {
     const people = v.board.people.filter((p) => p.id !== mine)
     const latest = (id: number) =>
@@ -105,8 +118,23 @@ export function Messages({ v }: { v: View }) {
           Block
         </button>
       </div>
-      <div className="stack overflow-y-auto max-h-[45vh] p-1" role="log">
-        {!messages.length && (
+      {history.isLoading && <p role="status">Loading messages…</p>}
+      {history.isError && (
+        <button className="link" onClick={() => history.refetch()}>
+          Retry conversation
+        </button>
+      )}
+      <div className="stack overflow-y-auto max-h-[45vh] p-1" role="log" aria-label="Messages">
+        {history.hasNextPage && (
+          <button
+            className="link"
+            disabled={history.isFetchingNextPage}
+            onClick={() => history.fetchNextPage()}
+          >
+            Load earlier messages
+          </button>
+        )}
+        {history.isSuccess && !messages.length && (
           <small>
             Say hello to {peer.name}. Only you two can read this chat unless a message is reported.
           </small>
