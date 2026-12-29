@@ -29,6 +29,14 @@ Every group has its own roles. The creator starts as manager. In the Maplewood d
 - A report needs an independent reviewer. Reviewers cannot decide reports they submitted or see reports against themselves. An additional reviewer is needed if everyone eligible is involved. Only the reported message is available for review, never a private conversation history.
 - Local rules screen for common English threats, abuse, credential requests, repeated text, promotional spam and more than two HTTPS addresses in a single field. Reports and appeals allow quoted language. Automated checks can miss abuse or block legitimate text. Members can report content, block a neighbor or appeal a suspension. A rule match alone does not ban anyone.
 
+### What happens when a check flags your submission?
+
+Posts, replies and help requests that match a known short link, unusual payment request or request for personal details go to a private queue. Open **Home feed** to see the reason or withdraw your text. Each account can have five items waiting across all groups. They expire after seven days.
+
+On the website, open **Moderation → Reports → Automated checks** as a group moderator or manager. Check the context, then publish under the original author’s name or decline with a reason. The author receives a notice. Reviewers cannot decide their own submissions.
+
+Flagged direct messages stay out of the queue. Revise the message before sending. If a photo accompanies flagged text, revise the text or remove the photo to request review. Local rules do not assess the meaning of a photo or verify the destination of a link.
+
 The API enforces rolling limits per account across groups, devices and conversations. Changing the recipient does not reset a limit.
 
 | Action | Maximum |
@@ -160,6 +168,7 @@ erDiagram
     people ||--o{ sessions : authenticates
     people ||--o{ members : joins
     communities ||--o{ members : admits
+    members ||--o{ held_submissions : submits
     communities ||--o{ invitations : issues
     communities ||--o{ posts : hosts
     people ||--o{ posts : writes
@@ -229,6 +238,14 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 | POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
 
 For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
+
+## Private review
+
+Migration `004_review.sql` adds a queue keyed to group membership. A successful submission can return `{"held":17}` instead of being visible to members. Only the author receives it in `board.pending` and their export. Independent group reviewers see the oldest 50 items in `review.held`. The queue stores validated text and context, never file bytes. A per-author transaction lock protects the five-item cap across groups.
+
+Use group actions `{"type":"withdraw","id":17}` as author, `{"type":"decide","id":17,"publish":true}` to publish or `{"type":"decide","id":17,"publish":false,"reason":"Please use the full address."}` to decline. Approval rechecks the author’s membership, current text rules, parent availability and relationship restrictions. Consuming the hold, writing the decision, inserting approved content and notifying its author share one transaction. Stale decisions return HTTP 409. On an idempotent replay, refresh the board before displaying status.
+
+Back up the database before migration. For rollback, stop writes, preserve pending decisions and roll back the API and clients together. Keep the additive table until the review backlog is reconciled. Older builds cannot process it and do not enforce holds.
 
 ## Authenticator recovery
 
@@ -423,6 +440,12 @@ The following controls are release requirements. See the [verification record](V
 
 ## Content policy
 
+Text checks run locally on the API. Explicit abuse patterns are rejected. Ambiguous English payment or personal-data requests and selected shorteners trigger independent review for posts, replies and help requests. Private messages matching these checks are rejected without adding them to the queue. Reports of private messages remain a separate, user-initiated action. Do not treat an automated result as grounds for a ban.
+
+Pending text is protected by group and role checks. Staff can see authors. Account deletion cascades through membership. Pending text becomes inaccessible after seven days and the hourly cleanup job deletes expired records. Signed audit entries record action and identifiers without copying the text. Decision notices can contain the reviewer’s explanation and are subject to the 90-day notice cleanup. Backups have a separate retention lifecycle.
+
+The checks can miss indirect, multilingual or disguised requests, and legitimate advice may trigger review. Test both allowed and denied actions when changing the policy. See the OWASP guidance on [authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+
 Uploaded originals are held in memory and discarded. An unavailable scanner, malformed scan response or failed decode prevents publication. The API limits concurrent processing, decoded pixels and encoded sizes, strips image metadata, and checks membership and blocks on every photo read. It never resolves member-supplied URLs or embeds them as links. Browser context-menu suppression is a usability preference. Only server authorization controls access.
 
 Review disposable domains before adding them to the local denylist. For an incorrect match, the local operator can review the domain and adjust the configured entries. Keep password-denylist inputs separate from user records. Follow the [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [SSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) when extending ingestion.
@@ -591,6 +614,10 @@ The [Node 22.24 Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the 
 
 A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor used an index-only scan of `feed` with four returned rows, four heap fetches and two shared-buffer hits. Planning took 12.378 ms and execution took 0.297 ms. This small seeded query does not measure full board latency.
 
+## Independent review
+
+The [author view](evidence/pending-small.webp) shows why a post is waiting and who can read it. The [desktop queue](evidence/automated-review.webp) and [dark narrow queue](evidence/automated-dark.webp) show the separate reviewer’s choices. The browser scenario checks text wrapping, keyboard confirmation, a canceled withdrawal, required decline reason, independent publication and withdrawal. The API tests check expiry, author access and export, rejected messages and photo combinations, suspensions, missing parents, self-review, duplicate requests and two reviewers racing to publish.
+
 ## Isolated mixed workload
 
 Use a separate, disposable Compose project. The override clears host ports and keeps PostgreSQL and Redis data in memory. It requires Docker Compose with support for the reset tag. Start with the local demo configuration from `npm run setup`.
@@ -600,6 +627,8 @@ docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --p
 docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile benchmark run --rm load
 docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile app down
 ```
+
+For the extended run, use `run --rm -e SOAK=1 load` in the second command. This keeps the initial five-user phase and increases the ten-user phase to 30 minutes.
 
 The test uses ten distinct seeded sessions. Five users run for one minute and ten users run for five minutes. Each reads the feed, changes a private bookmark, retries with the same operation ID and checks the result before waiting eight seconds. The first smoke assertion incorrectly expected matching bodies. The API returns a replay flag, and the corrected smoke check verified that flag and the resulting bookmark.
 

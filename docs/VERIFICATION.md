@@ -99,6 +99,10 @@ The [Node 22.24 Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the 
 
 A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor used an index-only scan of `feed` with four returned rows, four heap fetches and two shared-buffer hits. Planning took 12.378 ms and execution took 0.297 ms. This small seeded query does not measure full board latency.
 
+## Independent review
+
+The [author view](evidence/pending-small.webp) shows why a post is waiting and who can read it. The [desktop queue](evidence/automated-review.webp) and [dark narrow queue](evidence/automated-dark.webp) show the separate reviewer’s choices. The browser scenario checks text wrapping, keyboard confirmation, a canceled withdrawal, required decline reason, independent publication and withdrawal. The API tests check expiry, author access and export, rejected messages and photo combinations, suspensions, missing parents, self-review, duplicate requests and two reviewers racing to publish.
+
 ## Isolated mixed workload
 
 Use a separate, disposable Compose project. The override clears host ports and keeps PostgreSQL and Redis data in memory. It requires Docker Compose with support for the reset tag. Start with the local demo configuration from `npm run setup`.
@@ -108,6 +112,8 @@ docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --p
 docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile benchmark run --rm load
 docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile app down
 ```
+
+For the extended run, use `run --rm -e SOAK=1 load` in the second command. This keeps the initial five-user phase and increases the ten-user phase to 30 minutes.
 
 The test uses ten distinct seeded sessions. Five users run for one minute and ten users run for five minutes. Each reads the feed, changes a private bookmark, retries with the same operation ID and checks the result before waiting eight seconds. The first smoke assertion incorrectly expected matching bodies. The API returns a replay flag, and the corrected smoke check verified that flag and the resulting bookmark.
 

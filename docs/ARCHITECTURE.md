@@ -29,6 +29,7 @@ erDiagram
     people ||--o{ sessions : authenticates
     people ||--o{ members : joins
     communities ||--o{ members : admits
+    members ||--o{ held_submissions : submits
     communities ||--o{ invitations : issues
     communities ||--o{ posts : hosts
     people ||--o{ posts : writes
@@ -98,6 +99,14 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 | POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
 
 For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
+
+## Private review
+
+Migration `004_review.sql` adds a queue keyed to group membership. A successful submission can return `{"held":17}` instead of being visible to members. Only the author receives it in `board.pending` and their export. Independent group reviewers see the oldest 50 items in `review.held`. The queue stores validated text and context, never file bytes. A per-author transaction lock protects the five-item cap across groups.
+
+Use group actions `{"type":"withdraw","id":17}` as author, `{"type":"decide","id":17,"publish":true}` to publish or `{"type":"decide","id":17,"publish":false,"reason":"Please use the full address."}` to decline. Approval rechecks the author’s membership, current text rules, parent availability and relationship restrictions. Consuming the hold, writing the decision, inserting approved content and notifying its author share one transaction. Stale decisions return HTTP 409. On an idempotent replay, refresh the board before displaying status.
+
+Back up the database before migration. For rollback, stop writes, preserve pending decisions and roll back the API and clients together. Keep the additive table until the review backlog is reconciled. Older builds cannot process it and do not enforce holds.
 
 ## Authenticator recovery
 
