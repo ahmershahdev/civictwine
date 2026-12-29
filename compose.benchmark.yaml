@@ -1,0 +1,16 @@
+services:
+  db:
+    ports: !reset []
+    volumes: !reset []
+    tmpfs: /var/lib/postgresql/data
+  redis:
+    ports: !reset []
+    tmpfs: /data
+  api:
+    ports: !reset []
+    networks:
+      default:
+        aliases: [benchmark-api]
+  load:
+    volumes: ["./tests/mixed.js:/work/mixed.js:ro"]
+    command: ["run", "--quiet", "/work/mixed.js"]
