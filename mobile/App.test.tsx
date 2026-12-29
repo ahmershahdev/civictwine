@@ -150,3 +150,23 @@ test('a returning member can browse, coordinate, chat and decline device permiss
   await press('Request to join')
   await waitFor(() => expect(actions).toContain('join'))
 })
+
+test('a reconnect reuses the original operation key and keeps later drafts until acknowledged', async () => {
+  const update = jest.fn()
+  const next = { ...draft, operation: 'next', body: 'Meet at the library' }
+  global.fetch = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
+    .mockRejectedValueOnce(new Error('connection dropped'))
+  await expect(flush(1, 'session', [draft, next], update)).rejects.toThrow('offline')
+  expect(update).not.toHaveBeenCalled()
+  await expect(flush(1, 'session', [draft, next], update)).rejects.toThrow('connection dropped')
+  expect(update).toHaveBeenCalledTimes(1)
+  expect(update).toHaveBeenCalledWith([next])
+  const calls = jest.mocked(global.fetch).mock.calls
+  expect(
+    calls.map(([, init]) => (init?.headers as Record<string, string>)['Idempotency-Key']),
+  ).toEqual(['id', 'id', 'next'])
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('drafts.v1.1', JSON.stringify([next]))
+})

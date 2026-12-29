@@ -1122,3 +1122,20 @@ textarea {
     animation: none !important;
   }
 }
+
+@media (max-height: 740px) {
+  dialog:has(#photo-help) {
+    padding: 14px 16px;
+    max-height: calc(100dvh - 24px);
+    width: min(500px, calc(100% - 24px));
+  }
+  dialog:has(#photo-help) .stack {
+    gap: 10px;
+  }
+  dialog:has(#photo-help) textarea {
+    min-height: 78px;
+  }
+  #photo-help {
+    font-size: 13px;
+  }
+}

@@ -300,8 +300,11 @@ test('a missing page is private, accessible and links home', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   expect(await page.content()).not.toContain('never-reflect')
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Back to home' })).toBeFocused()
+  const homeLink = page.getByRole('link', { name: 'Back to home' })
+  // Windows WebKit skips links during default Tab traversal.
+  if (process.platform === 'win32' && test.info().project.name === 'webkit') await homeLink.focus()
+  else await page.keyboard.press('Tab')
+  await expect(homeLink).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Create post', exact: true })).toBeVisible()
 })
