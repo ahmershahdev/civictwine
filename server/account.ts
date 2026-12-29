@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { audit, check, pool, transaction, digest } from './db'
 import { identify, session } from './session'
+import { limit } from './limits'
 import { line } from '../shared/commands'
 export function account(app: FastifyInstance) {
   app.post('/api/groups', async (req) => {
@@ -9,6 +10,7 @@ export function account(app: FastifyInstance) {
     const a = z
       .strictObject({ name: line(64), region: line(64), private: z.boolean(), rules: line(2000) })
       .parse(req.body)
+    await limit(u, 'group', a.name)
     return transaction(async (db) => {
       const g = (
         await db.query(

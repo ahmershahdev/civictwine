@@ -13,6 +13,7 @@ import { factors } from './factors'
 import { account } from './account'
 import {
   prefix,
+  digest,
   check,
   Failure,
   origin,
@@ -28,6 +29,7 @@ import { execute } from './community'
 import { neighbor } from './activities'
 import type { Message } from '../shared/model'
 import { missingPage } from './missing'
+import { Limited, limit } from './limits'
 import { screen } from './media'
 import { linkError } from '../shared/content'
 import { command, id } from '../shared/commands'
@@ -75,6 +77,7 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
     const status = e instanceof z.ZodError ? 400 : e.code === '23505' ? 409 : (e.statusCode ?? 500)
     if (status >= 500)
       console.error(JSON.stringify({ request: req.id, status, code: e.code ?? e.name }))
+    if (e instanceof Limited) reply.header('Retry-After', e.seconds)
     reply.code(status).send({
       error:
         e instanceof z.ZodError && e.issues.some((issue) => issue.message === linkError)
@@ -164,10 +167,19 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
     let image: Buffer | undefined
     if (action.type === 'post' && action.image) {
       await transaction((db) => authorize(db, u, group), true)
-      const quota = prefix + 'upload:' + u
-      const uploads = await redis.incr(quota)
-      if (uploads === 1) await redis.expire(quota, 60)
-      check(uploads <= 10, 429, 'Wait a minute before uploading another photo.')
+      const existing = await pool.query(
+        'select fingerprint from receipts where person=$1 and operation=$2',
+        [u, op],
+      )
+      if (existing.rowCount) {
+        check(
+          existing.rows[0].fingerprint === digest(JSON.stringify([group, action])),
+          409,
+          'This operation has already been used.',
+        )
+        return { replayed: true }
+      }
+      await limit(u, 'upload')
       image = await screen(action.image, scannerPort)
     }
     const result = await execute(u, group, action, op, req.id, image)

@@ -1,6 +1,7 @@
 import { canHost, type Role } from '../shared/model'
 import type { Command } from '../shared/commands'
 import { check, type DB } from './db'
+import { limit } from './limits'
 import { authorize } from './read'
 
 export async function notify(db: DB, group: number, person: number, body: string) {
@@ -40,6 +41,7 @@ export async function activities(
       const valid = await db.query('select 1 from pg_timezone_names where name=$1', [zone])
       check(valid.rowCount, 400, 'Choose a valid time zone.')
     }
+    await limit(u, 'event', a.title + ' ' + a.starts)
     // Repeat in the organizer's calendar so a daylight-saving change preserves local time.
     await db.query(
       `insert into events(community,organizer,title,place,starts,capacity)
@@ -89,6 +91,7 @@ export async function activities(
     return
   }
   if (a.type === 'request') {
+    await limit(u, 'request', a.title + ' ' + a.body)
     await db.query('insert into requests(community,author,title,body) values($1,$2,$3,$4)', [
       g,
       u,

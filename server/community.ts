@@ -1,3 +1,4 @@
+import { limit } from './limits'
 import { audit, check, digest, token, transaction, type DB } from './db'
 import { authorize, visiblePeople } from './read'
 import { activities, neighbor, notify } from './activities'
@@ -149,6 +150,7 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
     case 'resolve':
       return manage(db, g, u, role, a)
     case 'post': {
+      await limit(u, 'post', a.body)
       const post = (
         await db.query(
           'insert into posts(community,author,body,category) values($1,$2,$3,$4) returning id',
@@ -175,6 +177,7 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
       }
       if (post.author !== u) await neighbor(db, g, u, post.author)
       if (a.type === 'reply') {
+        await limit(u, 'reply', a.body)
         await db.query('insert into replies(post,author,body) values($1,$2,$3)', [a.id, u, a.body])
         if (post.author !== u) await notify(db, g, post.author, 'A neighbor replied to your post.')
       } else
@@ -204,6 +207,7 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
       return
     case 'message':
       await neighbor(db, g, u, a.id)
+      await limit(u, 'message', a.body)
       await db.query('insert into messages(community,sender,recipient,body) values($1,$2,$3,$4)', [
         g,
         u,
@@ -238,6 +242,7 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
           target.author !== u &&
           (await visiblePeople(db, u, g)).some((p) => p.id === target.author),
       )
+      await limit(u, 'report')
       await db.query(
         'insert into reports(community,reporter,kind,subject,target,reason) values($1,$2,$3,$4,$5,$6) on conflict do nothing',
         [g, u, a.kind, a.id, target.author, a.reason],
