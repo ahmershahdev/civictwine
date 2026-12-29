@@ -63,7 +63,7 @@ erDiagram
 | Role | Access within a community | Limits |
 | --- | --- | --- |
 | Resident | Read and publish posts, attach photos, reply, react, save, follow, block, report, message, RSVP, offer and request help | Members only. Only the request owner selects a volunteer. Only the assignee can complete the task. |
-| Verified volunteer | Resident actions and a verified role label | A manager assigns the role. No extra access to addresses. |
+| Verified volunteer | Resident actions and a verified role label | A manager checks eligibility and assigns the role. The signed audit record includes the new role and target. No extra access to addresses. |
 | Organizer | Resident actions and creation of events and weekly series | Capacity applies independently to each occurrence. |
 | Moderator | Organizer actions, invitations, admission, content review, temporary suspensions, restorations and moderation history | Cannot act on managers, peers or themselves. |
 | Group manager | Moderator actions plus rules, promotions, role grants and permanent suspensions | Cannot demote a manager. Assign a successor before deleting an account. |
@@ -74,8 +74,8 @@ Suspended members can see their reason and submit an appeal. Pending applicants 
 ## Decisions and invariants
 
 1. **Keep commands transactional.** A group row lock serializes changes within a group. This favors straightforward enforcement at neighborhood scale. Hot groups may require finer locks and instrumentation. A unique per-person operation UUID and payload digest prevent duplicate commands. Replaying an invitation cannot recover its original secret. Create a new code if delivery fails.
-2. **Use ordered rows for RSVPs.** Admission is the first N remaining rows by sequence number, where N is capacity. Cancellation promotes the next row. A request has a single assignee. An owner can choose only a person who has offered and remains eligible.
-3. **Separate private reads from invalidation.** The browser receives group refresh signals over SSE. Redis carries group IDs. The client fetches an authorized snapshot after a signal and periodically reconciles. Native chat polls while active. Message history is limited to 200 recent messages. Durable, paged chat recovery remains open.
+2. **Use ordered rows for RSVPs.** Admission is the first N remaining rows by sequence number, where N is capacity. Cancellation or suspension promotes the next row. Weekly dates are computed in the organizer's time zone. Suspensions clear outstanding offers and reopen unfinished assignments. A request has a single assignee. An owner can choose only a person who has offered and remains eligible.
+3. **Separate private reads from invalidation.** The browser receives group refresh signals over SSE. Redis carries group IDs. The client fetches an authorized snapshot after a signal and periodically reconciles. Native chat polls while active. The board previews 200 recent messages. The web conversation view pages through stored messages in batches of 50, checks both memberships and blocks on each request, and reconciles on reconnect.
 4. **Minimize device storage.** The native client stores a session token and at most five small pending text posts per account in SecureStore. Successful posts leave the queue in order. Other changes need a live connection. The board stays in memory. No local SQLite database is needed for this bounded queue.
 5. **Fail closed for media.** Only an active member may submit a photo. Bytes stay in memory during the scanner check. A clean result must pass image decoding and WebP conversion before PostgreSQL storage. Private image reads require current membership and an unblocked author. The scanner and decoder still need production isolation and quota testing.
 6. **Keep delivery asynchronous.** Notifications enter the notices table alongside changes. A job claims up to 20 due rows using row locks, retries up to five times and sends a generic push when enabled. Delivery can repeat after a crash. Receipt tracking and dead-letter operations remain open.
@@ -92,6 +92,7 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 | POST groups, redeem, profile, device | Create a group, redeem an invitation, edit a profile or register a device token |
 | GET export, POST delete | Export account records as JSON or anonymize the account with explicit confirmation |
 | GET :group/board, :group/feed?before=ID | Load a member snapshot or 20 older posts by descending identifier |
+| GET :group/messages?peer=ID&before=ID | Page through one authorized conversation. Omit before for the latest 50. |
 | GET :group/review, :group/image/:post, :group/updates | Read moderation data, an authorized image or refresh signals |
 | POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
 
