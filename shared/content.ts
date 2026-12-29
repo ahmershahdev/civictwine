@@ -10,7 +10,7 @@ function publicAddress(raw: string) {
   try {
     const url = new URL(raw)
     const labels = url.hostname.split('.')
-    const last = labels.at(-1) ?? ''
+    const last = labels[labels.length - 1]
     return (
       labels.length > 1 &&
       url.hostname.length <= 253 &&

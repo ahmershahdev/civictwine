@@ -77,6 +77,15 @@ test('authentication, CSRF, privacy, verification replay, session revocation', a
   sessions[13] = logged.headers['set-cookie']!.toString().split(';')[0]
   expect(sessions[13]).toMatch(/^civic=/)
   await call(0, 'verify', input, 400)
+  for (const mode of ['login', 'register']) {
+    const invalid = await call(13, 'challenge', {
+      mode,
+      email,
+      password: randomUUID(),
+      name: 'Duplicate account',
+    })
+    expect(Object.keys(invalid.json())).toEqual(['challenge'])
+  }
   const home = (await call(13, 'home')).json<Home>()
   expect(home.groups.some((g) => g.private)).toBe(false)
   await call(13, '1/board', undefined, 403)
@@ -137,6 +146,9 @@ test('authenticator enrollment, one-use recovery and reset enforcement', async (
 })
 test('cross-community access and reporting boundaries', async () => {
   await act(1, { type: 'role', id: 2, role: 'manager' }, 403)
+  await act(3, { type: 'role', id: 7, role: 'moderator' }, 200, 4)
+  await act(7, { type: 'ban', id: 5, reason: 'Review request', days: 1 }, 403, 4)
+  await act(3, { type: 'role', id: 7, role: 'resident' }, 200, 4)
   await act(1, { type: 'ban', id: 2, reason: 'test', days: 1 }, 403)
   await act(1, { type: 'approve', id: 5 }, 403)
   await call(1, '1/review', undefined, 403)
@@ -192,9 +204,15 @@ test('a scanned photo is restricted to readers who can still see its post', asyn
   )
   expect(refused.json().error).toContain('remove the photo')
   expect((await board(2)).pending).toHaveLength(0)
-  await act(2, { type: 'post', category: 'General', body: 'Today at the park', image })
+  const operation = randomUUID()
+  const photo = { type: 'post', category: 'General', body: 'Today at the park', image } as const
+  await act(2, photo, 200, 1, operation)
+  expect((await act(2, photo, 200, 1, operation)).json().replayed).toBe(true)
+  await act(2, { ...photo, body: 'Different' }, 409, 1, operation)
   const post = (await board(6)).posts[0]
   expect(post.image).toBe(true)
+  await act(2, { type: 'react', id: post.id, kind: 'save', active: true })
+  expect((await board(2)).posts[0].saved).toBe(true)
   const route = '1/image/' + post.id
   const reply = await call(6, route)
   expect(reply.headers['content-type']).toBe('image/webp')

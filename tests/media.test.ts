@@ -1,6 +1,6 @@
 import { createServer } from 'node:net'
 import { readFile } from 'node:fs/promises'
-import { test, expect } from 'vitest'
+import { test, expect, vi } from 'vitest'
 import { screen } from '../server/media'
 import sharp from 'sharp'
 
@@ -64,6 +64,23 @@ test('rejects scans that fail or return threats and re-encodes clean images', as
     const jpeg = await sharp(png).jpeg().toBuffer()
     await screen('data:image/jpeg;base64,' + jpeg.toString('base64'), address.port)
     await expect(screen(data + '=', address.port)).rejects.toMatchObject({ statusCode: 400 })
+    const animated = await sharp(Buffer.from([255, 0, 0, 0, 255, 0]), {
+      raw: { width: 1, height: 2, channels: 3, pageHeight: 1 },
+    })
+      .webp({ delay: [50, 50] })
+      .toBuffer()
+    expect((await sharp(animated).metadata()).pages).toBe(2)
+    await expect(
+      screen('data:image/webp;base64,' + animated.toString('base64'), address.port),
+    ).rejects.toMatchObject({ statusCode: 400 })
+    const encoder = vi
+      .spyOn(sharp.prototype, 'toBuffer')
+      .mockResolvedValueOnce(Buffer.alloc(2000001))
+    try {
+      await expect(screen(data, address.port)).rejects.toMatchObject({ statusCode: 413 })
+    } finally {
+      encoder.mockRestore()
+    }
     const clean = await screen(data, address.port)
     expect((await sharp(clean).metadata()).format).toBe('webp')
   } finally {
