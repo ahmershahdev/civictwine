@@ -1,0 +1,43 @@
+█ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_duration{scenario:five}
+    ✓ 'p(95)<1200' p(95)=539.53ms
+
+    http_req_duration{scenario:ten}
+    ✓ 'p(95)<1200' p(95)=103.88ms
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 8948    4.759514/s
+    checks_succeeded...: 100.00% 8948 out of 8948
+    checks_failed......: 0.00%   0 out of 8948
+
+    ✓ read feed
+    ✓ saved change
+    ✓ server recognized replay
+    ✓ read own change
+
+    HTTP
+    http_req_duration..............: med=28.5ms  p(95)=107.44ms p(99)=477.11ms max=3.75s
+      { expected_response:true }...: med=28.5ms  p(95)=107.44ms p(99)=477.11ms max=3.75s
+      { scenario:five }............: med=49.83ms p(95)=539.53ms p(99)=840.48ms max=970.11ms
+      { scenario:ten }.............: med=28.3ms  p(95)=103.88ms p(99)=445.56ms max=3.75s
+    http_req_failed................: 0.00%  0 out of 8959
+    http_reqs......................: 8959   4.765365/s
+
+    EXECUTION
+    iteration_duration.............: med=8.12s   p(95)=8.79s    p(99)=9.99s    max=12.59s
+    iterations.....................: 2237   1.189878/s
+    vus............................: 1      min=0         max=10
+    vus_max........................: 10     min=10        max=10
+
+    NETWORK
+    data_received..................: 22 MB  11 kB/s
+    data_sent......................: 2.6 MB 1.4 kB/s

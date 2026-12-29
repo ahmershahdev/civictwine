@@ -25,7 +25,7 @@ The [test summary](evidence/test-summary.txt) combines the isolated browser and 
 | M6 | Scoped moderation, temporary and permanent suspensions, appeals, blocks, counts, role history with signature checks, exports, anonymization and right-to-left message rendering | Community administration is scoped to each group. The interface is in English and supports multilingual content. No cross-group administrator override. |
 | M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Local verification covers queued text, idempotency keys, scoped replay and simulated permissions. Only bundled public artwork may use the persistent media cache. Private attachments require an authorized read. Physical-device behavior and push delivery are excluded. Native supports a subset of browser features. |
 | M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, the outstanding libc6 finding, overload drills, mobile security review and control mapping remain open. |
-| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, wider mutation testing, a long-duration soak and native end-to-end testing remain open. |
+| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, wider mutation testing, complete cross-role stress testing and native end-to-end testing remain open. |
 | M10 | Local Docker build, clean CI build, [published wiki](https://github.com/ahmershahdev/civictwine/wiki), setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Review the dependency inventories and remaining verification gates. The local project has no public release or deployment. |
 
 ## Local-only exceptions
@@ -93,7 +93,7 @@ The [local k6 run](evidence/k6.txt) made 267 HTTP requests including setup. All 
 | Spike | 25 | 6 s | 321.39 ms | 1.15 s | 1.17 s |
 | Steady | 5 | 60 s | 35.09 ms | 72.86 ms | 112.69 ms |
 
-The thresholds are p95 under 1.2 seconds per phase, fewer than 1% failed HTTP requests and more than 99% successful assertions. This run does not identify a breaking point. Two follow-up runs on the rebuilt container exceeded latency thresholds. During browser testing, 230 checks passed in 241 HTTP requests. Load, ramp and spike p95 reached 1.46 s, 1.32 s and 3.05 s. With browser testing stopped, 250 checks passed in 261 HTTP requests, but load and spike p95 reached 1.77 s and 2.34 s. Neither run had failed HTTP requests. The latency target is not reliably met on this host. Long-duration soak, CPU profiling, peak memory and queue lag remain unmeasured.
+The thresholds are p95 under 1.2 seconds per phase, fewer than 1% failed HTTP requests and more than 99% successful assertions. This run does not identify a breaking point. Two follow-up runs on the rebuilt container exceeded latency thresholds. During browser testing, 230 checks passed in 241 HTTP requests. Load, ramp and spike p95 reached 1.46 s, 1.32 s and 3.05 s. With browser testing stopped, 250 checks passed in 261 HTTP requests, but load and spike p95 reached 1.77 s and 2.34 s. Neither run had failed HTTP requests. The latency target is not reliably met on this host. The read-only phases did not measure long-duration behavior, CPU profiles, peak memory or queue lag.
 
 The [Node 22.24 Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the six phases with 267 requests, 256 successful checks and no failed requests. The p95 results in milliseconds were 51.14 for smoke, 138.41 for baseline, 404.99 for load, 63.68 for ramp, 564.74 for spike and 32.97 for steady reads. ClamAV was active and local browser testing was idle. The subsequent distroless build passed 250 checks over 261 requests but missed the load and spike targets with p95 of 1.58 and 1.25 seconds. The [local content safety run](evidence/k6-local.txt) passed all six phases, 256 checks and 267 HTTP requests, with a load p95 of 204.66 ms and a spike p95 of 506.94 ms. The runs do not isolate the effect of the runtime update.
 
@@ -107,7 +107,7 @@ All 43 measured branches of `server/moderation.ts` and 18 of 20 branches of `web
 
 An initial run hit PostgreSQL’s five-second statement timeout during a concurrent offer test on the shared host. The unchanged operation passed on rerun. With the expanded suite, all simulated residents sharing a single address also reached the IP ceiling. Each resident now has a distinct documentation-range address in API tests. The rate limits in the application are unchanged.
 
-Linux WebKit once left the second composer open even though the local suite passed. The revised scenario focuses the submit button, activates it with Enter and requires the response to include a hold ID. The local WebKit rerun passed. The aggregate browser coverage uses the original full local run.
+Linux WebKit once left the second composer open even though the local suite passed. The revised scenario focuses the submit button, activates it with Enter and requires the response to include a hold ID. The local WebKit rerun passed. A second Linux run failed later at feed visibility. The full runner now starts the multi-account review with a clean database and independent rate-limit namespace and checks the publication response. The aggregate browser coverage uses the original full local run. The earlier failures did not establish a single root cause.
 
 ## Isolated mixed workload
 
@@ -126,6 +126,17 @@ The test uses ten distinct seeded sessions. Five users run for one minute and te
 The [mixed run](evidence/k6-mixed.txt) passed all 1,640 checks across 410 iterations and 1,651 requests including setup. No HTTP requests failed. The p95 values were 159.51 ms at five users and 94.68 ms at ten against a 1,200 ms budget. The combined median was 24.45 ms and p99 was 360.38 ms.
 
 In 14 Docker stats samples per service, the highest observed CPU and memory values were 10.08% and 82.47 MiB for the API, 41.34% and 98.92 MiB for PostgreSQL and 24.07% and 4.38 MiB for Redis. These are samples during a shared workstation run, not continuous peak measurements. The short exercise does not cover a long soak or the entire role matrix.
+
+### Thirty-minute soak
+
+The [extended run](evidence/k6-soak.txt) passed 8,948 checks across 2,237 iterations and 8,959 HTTP requests, including setup. No HTTP requests failed. The workload averaged 4.77 requests per second. Both phases met the 1,200 ms p95 threshold.
+
+| Concurrent users | Duration | Median | p95 | p99 | Maximum |
+| --- | --- | --- | --- | --- | --- |
+| 5 | 1 min | 49.83 ms | 539.53 ms | 840.48 ms | 970.11 ms |
+| 10 | 30 min | 28.30 ms | 103.88 ms | 445.56 ms | 3.75 s |
+
+The [51 samples per service](evidence/k6-samples.csv) recorded highest observed CPU and memory of 47.86% and 85.06 MiB for the API, 69.19% and 113.2 MiB for PostgreSQL and 32.40% and 4.727 MiB for Redis. Sampling started after warmup. Browser and integration tests shared the workstation. The local demo scanner was stopped during part of the run. The isolated workload does not exercise uploads. This measures bookmark writes, replay and readback under sustained light concurrency. It does not establish capacity for every role, maximum throughput, queue latency or production sizing.
 
 ## Targeted mutation checks
 
