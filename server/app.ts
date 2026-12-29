@@ -11,7 +11,18 @@ import { auth } from './auth'
 import { identify } from './session'
 import { factors } from './factors'
 import { account } from './account'
-import { prefix, check, Failure, origin, secure, token, pool, redis, transaction } from './db'
+import {
+  prefix,
+  check,
+  Failure,
+  origin,
+  secure,
+  token,
+  pool,
+  redis,
+  reportRedisError,
+  transaction,
+} from './db'
 import { authorize, board, home, feed, review, visiblePeople } from './read'
 import { execute } from './community'
 import { neighbor } from './activities'
@@ -176,6 +187,7 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
   })
   const clients = new Map<number, Set<import('node:http').ServerResponse>>()
   const sub = redis.duplicate()
+  sub.on('error', reportRedisError)
   await sub.subscribe(prefix + 'updates')
   sub.on('message', (_, channel) => {
     for (const c of clients.get(Number(channel)) ?? []) c.write('data: refresh\n\n')

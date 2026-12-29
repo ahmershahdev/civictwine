@@ -46,6 +46,15 @@ jobs:
           docker compose --profile app up --build -d api
           curl --fail --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:4310/health
           curl --fail --silent http://127.0.0.1:4310/ | grep -q 'Civictwine'
+      - name: Check API recovery after dependency outages
+        run: |
+          for dependency in redis db; do
+            docker compose --profile app stop "$dependency"
+            status=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' http://127.0.0.1:4310/health)
+            [[ "$status" == 5?? ]]
+            docker compose --profile app start "$dependency"
+            curl --fail --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:4310/health
+          done
       - name: Scan the built runtime image
         run: |
           mkdir "$RUNNER_TEMP/scan"

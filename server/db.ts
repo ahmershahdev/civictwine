@@ -25,12 +25,18 @@ export const pool = new pg.Pool({
   statement_timeout: 5000,
   idle_in_transaction_session_timeout: 8000,
 })
+// Idle connections emit errors outside the request that borrowed them.
+pool.on('error', () => console.error(JSON.stringify({ event: 'postgres-connection-lost' })))
 export const prefix = 'civic:' + digest(required('DATABASE_URL')).slice(0, 16) + ':'
 export const redis = new Redis(required('REDIS_URL'), {
   lazyConnect: true,
   maxRetriesPerRequest: 1,
   connectTimeout: 3000,
 })
+export function reportRedisError() {
+  console.error(JSON.stringify({ event: 'redis-connection-lost' }))
+}
+redis.on('error', reportRedisError)
 export type DB = pg.PoolClient
 export async function transaction<T>(fn: (db: DB) => Promise<T>, read = false) {
   const db = await pool.connect()
