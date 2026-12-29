@@ -1,0 +1,43 @@
+name: Application verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm ci
+        working-directory: mobile
+      - run: npm audit && npm --prefix mobile audit
+      - run: npm run setup && npm run db && npm run migrate && npm run seed
+      - run: npm run format:check && npm run check && npm run build
+      - run: npm --prefix mobile run check && npm --prefix mobile test -- --coverage
+      - run: npm --prefix mobile run bundle
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run e2e && npm run restore:check
+      - name: Generate dependency inventories
+        run: |
+          npm sbom --package-lock-only --sbom-format=cyclonedx > platform-sbom.json
+          (cd mobile && npm sbom --package-lock-only --sbom-format=cyclonedx) > mobile-sbom.json
+      - name: Build and smoke-test the Compose application
+        run: |
+          docker compose --profile app up --build -d api
+          curl --fail --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:4310/health
+          curl --fail --silent http://127.0.0.1:4310/ | grep -q 'Civictwine'
+      - name: Require full branch coverage for release
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run coverage
+      - if: always()
+        run: docker compose --profile app down
