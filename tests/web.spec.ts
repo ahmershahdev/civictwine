@@ -1,0 +1,209 @@
+import { test, expect } from '@playwright/test'
+import { AxeBuilder } from '@axe-core/playwright'
+import { writeFileSync } from 'node:fs'
+test.afterEach(async ({ page }, info) => {
+  if (process.env.WEB_COVERAGE === '1') {
+    const coverage = await page.evaluate(
+      () => (globalThis as typeof globalThis & { __coverage__?: unknown }).__coverage__,
+    )
+    expect(coverage).toBeDefined()
+    writeFileSync(
+      'test-results/coverage-' + info.project.name + '-' + info.testId + '.json',
+      JSON.stringify(coverage),
+    )
+  }
+})
+
+test('browse, compose, reply, save and interact with neighborhood', async ({ page }, info) => {
+  const errors: string[] = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  await page.goto('/')
+  const main = page.getByRole('main')
+  const nav = (name: string) =>
+    page.getByRole('navigation').getByRole('button', { name: new RegExp('^' + name) })
+  const capture = async (name: string) => {
+    await page.evaluate(() => document.fonts.ready)
+    if (info.project.name === 'chromium')
+      await page.screenshot({ path: 'test-results/' + name + '.png', animations: 'disabled' })
+  }
+  await expect(main.getByText(/Saturday farmers/)).toBeVisible()
+  await capture('home')
+  const axe = await new AxeBuilder({ page }).analyze()
+  expect(axe.violations.map((x) => x.id)).toEqual([])
+  const open = page.getByRole('button', { name: 'Create post', exact: true })
+  await open.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  await open.click()
+  const modal = page.getByRole('dialog')
+  await modal.locator('textarea').fill('Looking for a walking group ' + info.project.name)
+  await modal.getByRole('button', { name: 'Post to community' }).click()
+  await expect(modal).toHaveCount(0)
+  const post = main.locator('article').first()
+  await expect(post).toContainText('Looking for a walking group')
+  await post.getByRole('button', { name: 'Like' }).click()
+  await expect(post.getByRole('button', { name: /Like/ })).toHaveAttribute('aria-pressed', 'true')
+  await post.getByRole('button', { name: 'Save post' }).click()
+  await expect(post.getByRole('button', { name: 'Save post' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await post.getByRole('button', { name: 'Comment' }).click()
+  await post.getByLabel('Your comment').fill('Meet at ten?')
+  await post.getByRole('button', { name: 'Reply' }).click()
+  await expect(post).toContainText('Meet at ten?')
+  await nav('Saved').click()
+  await expect(main).toContainText('Looking for a walking group')
+  await nav('Events').click()
+  await expect(main).toContainText('Community garden day')
+  await capture('events')
+  const event = main.locator('article').first()
+  const rsvp = event.getByRole('button')
+  if ((await rsvp.innerText()) === 'Cancel RSVP') await rsvp.click()
+  await event.getByRole('button', { name: 'RSVP', exact: true }).click()
+  await expect(event).toContainText('Going')
+  await event.getByRole('button', { name: 'Cancel RSVP' }).click()
+  await expect(event.getByRole('button', { name: 'RSVP', exact: true })).toBeVisible()
+  await nav('Help board').click()
+  await expect(page.getByRole('status')).toHaveCount(0)
+  await capture('help')
+  await main.getByRole('button', { name: 'Ask for help' }).click()
+  await modal.locator('input').fill('Can I borrow a hand truck?')
+  await modal.locator('textarea').fill('For a move this weekend.')
+  await modal.getByRole('button', { name: 'Post request' }).click()
+  await expect(modal).toHaveCount(0)
+  await expect(main).toContainText('Can I borrow')
+  await nav('Messages').click()
+  await main.getByRole('button', { name: /Lily Chen/ }).click()
+  await main.getByLabel('Message', { exact: true }).fill('See you at the market!')
+  await main.getByRole('button', { name: 'Send message' }).click()
+  await expect(main).toContainText('See you at the market!')
+  await nav('Neighbors').click()
+  await capture('neighbors')
+  await nav('Explore').click()
+  await expect(main).toContainText('Oak Hill')
+  await capture('explore')
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  await expect(main).toContainText('Maplewood')
+  await nav('Settings').click()
+  await main.getByLabel('Appearance').selectOption('dark')
+  await capture('settings')
+  await main.getByRole('button', { name: 'Delete account' }).click()
+  await modal.getByText('Cancel').click()
+  await expect(modal).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+test('header, composer and theme stay usable across breakpoints', async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/')
+  const create = page.getByRole('button', { name: 'Create post', exact: true })
+  await expect(create).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1440, 1120, 1024, 991, 931, 820, 781, 780, 768, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    const issue = await page.locator('header').evaluate((header) => {
+      const avatar = header.querySelector('.avatar')!
+      const { width, height } = avatar.getBoundingClientRect()
+      const overflow = [...header.querySelectorAll('button,.tools, .wide')].some(
+        (el) => el.scrollWidth > el.clientWidth + 1,
+      )
+      return {
+        overflow,
+        circular:
+          width === height && width >= 32 && getComputedStyle(avatar).borderRadius === '50%',
+        page: document.documentElement.scrollWidth,
+      }
+    })
+    expect(issue).toEqual({ overflow: false, circular: true, page: width })
+    expect((await create.boundingBox())?.height).toBe(44)
+  }
+  await create.click()
+  const modal = page.getByRole('dialog')
+  expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await modal.getByLabel('Topic').selectOption('Question')
+  await modal.getByRole('button', { name: 'Post to community' }).click()
+  await expect(modal.locator('textarea:invalid')).toBeVisible()
+  await modal.getByRole('button', { name: 'Close' }).click()
+  await page.evaluate(() => localStorage.setItem('theme', 'system'))
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.setViewportSize({ width: 820, height: 844 })
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  const theme = page.getByLabel('Appearance')
+  await expect(theme.locator('option')).toHaveText(['Light', 'Dark'])
+  if (info.project.name === 'chromium') {
+    await theme.click()
+    await expect(page.locator('select:open + svg')).toHaveCSS('rotate', '180deg')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+  } else await theme.selectOption('dark')
+  await expect(theme).toHaveValue('dark')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('main')).toHaveCSS('animation-name', 'none')
+  const axe = await new AxeBuilder({ page }).analyze()
+  expect(axe.violations.map((v) => v.id)).toEqual([])
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('button', { name: 'Filter by topic' }).click()
+  await expect(page.getByRole('combobox', { name: 'Topic' })).toHaveCSS('color-scheme', 'dark')
+  await page.getByRole('combobox', { name: 'Topic' }).selectOption('Question')
+  await expect(page.locator('article').first()).toContainText('Question')
+})
+test('small screens and menu', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('article').first()).toBeVisible()
+  for (const name of ['Events', 'Help board', 'Messages', 'Neighbors', 'Explore', 'Settings']) {
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: new RegExp('^' + name) })
+      .click()
+    await expect(page.locator('h1')).toHaveText(name)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    if (info.project.name === 'chromium')
+      await page.screenshot({ path: 'test-results/mobile-' + name + '.png' })
+  }
+})
+test('manager reviews a report, creates an invitation and schedules an event', async ({
+  page,
+}, info) => {
+  await page.goto('/')
+  const main = page.locator('main')
+  const nav = (name: string) =>
+    page.getByRole('navigation').getByRole('button', { name, exact: true })
+  const modal = page.getByRole('dialog')
+  await expect(main.locator('article').first()).toBeVisible()
+  const market = main.locator('article').filter({ hasText: 'Saturday farmers' })
+  await market.getByRole('button', { name: 'Post options' }).click()
+  await modal.getByText('Report post').click()
+  await modal.locator('textarea').fill('Is this the current market schedule?')
+  await modal.getByText('Send report').click()
+  await expect(modal).toHaveCount(0)
+  await nav('Settings').click()
+  await main.getByText('Sign out').click()
+  await main.getByLabel('Demo profile').selectOption({ label: 'Marcus Reed' })
+  await main.getByText('Open local demo').click()
+  await nav('Moderation').click()
+  await expect(main).toContainText('Is this the current market schedule?')
+  if (info.project.name === 'chromium') await page.screenshot({ path: 'test-results/review.png' })
+  await main.getByText('Dismiss report').click()
+  await expect(main).toContainText('0 open reports')
+  await main.getByText('Members', { exact: true }).click()
+  await main.getByText('Create invitation').click()
+  await expect(main.getByLabel(/Single use/)).toHaveValue(/^.{43}$/)
+  await main.getByRole('button', { name: 'Manage', exact: true }).first().click()
+  await expect(modal.getByLabel('Community role')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await nav('Events').click()
+  await main.getByText('Plan event').click()
+  await modal.getByLabel('Event name').fill('Weekly walk ' + info.project.name)
+  await modal.getByLabel('Meeting place').fill('Oak Park')
+  await modal.getByLabel('Local start time').fill('2035-04-10T12:00')
+  await modal.getByLabel('Number of weeks').fill('2')
+  await modal.getByText('Create event').click()
+  await expect(main.getByText('Weekly walk ' + info.project.name)).toHaveCount(2)
+})
