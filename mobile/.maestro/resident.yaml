@@ -1,0 +1,16 @@
+appId: org.civictwine.app
+---
+- launchApp:
+    clearState: true
+- tapOn: Open local demo
+- assertVisible: Neighborhood feed
+- tapOn: Events
+- tapOn:
+    text: RSVP
+    index: 0
+- assertVisible: "Going · Cancel"
+- tapOn: "Going · Cancel"
+- tapOn: Help
+- assertVisible: "Help moving a bookshelf"
+- tapOn: Groups
+- assertVisible: "Use approximate location"
