@@ -1,6 +1,19 @@
 # Security engineering and threat model
 
-Status: planned controls and release requirements. Implement and verify controls during each milestone, starting with identity and request boundaries in M2.
+The following controls are release requirements. See the [verification record](VERIFICATION.md) for the tested subset.
+
+## Current trust boundaries
+
+| Threat | Current control | Residual risk |
+| --- | --- | --- |
+| Location disclosure and stalking | A member chooses whether to share a region. Native location filtering uses the resolved city and never sends coordinates to this API. Blocks apply in both directions. | Text, photos and event descriptions can reveal location. Evaluate device geocoding privacy and metadata leakage before rollout. |
+| Group boundary violations | Every board and review read checks current membership. Commands check group, role and object. Private groups use expiring single-use invitations. | Test stale sessions, multiple processes and account removal during concurrent changes. |
+| Replay, sign-in abuse and credential theft | Argon2id, hashed opaque sessions, single-use proof in Redis, email and IP counters, reset revocation, optional authenticator verification, strict origins and custom JSON request headers. | Authenticator enrollment, one-time recovery and revocation are tested on synthetic accounts. Complete breached-password screening, key rotation drills and real mail delivery tests. |
+| Malicious uploads | Size checks, two concurrent scans per process, INSTREAM scanning, decoded pixel limits, re-encoding and authorized reads. | Live ClamAV accepted a generated PNG and rejected the EICAR fixture. Monitor signature freshness. The API process still performs decoding. Test quarantine, quotas and worker isolation. |
+| Harassment and malicious reports | Unread state and chat are limited to participants. Reports reference existing content. Reviewers see only the reported message. Members can block, report and appeal. | Invalidation timing can reveal group activity. Verify policy for conflicts of interest and stronger abuse quotas. |
+| Unavailable dependencies | Health checks, bounded connection waits, fail-closed uploads, expiring sessions, retries and PostgreSQL restore rehearsal. | Redis outages, overloaded queues and sustained stress need additional fault injection. |
+
+Do not publish the demo environment. Its login selector, simulated email verification and single local database owner are for development only. Never reuse a demo database for real accounts.
 
 ## Security baseline
 

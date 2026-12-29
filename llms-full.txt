@@ -1,69 +1,264 @@
+<img src="public/mark.svg" width="54" alt="Civictwine interlocking hearts">
+
 # Civictwine
 
-**Location-oriented community network**
+Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-Mobile social community platform for neighborhood groups, events, volunteer requests, local discussion and accountable moderation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 50 passing tests and 71.83% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
-> Status: project foundation and planning. Implementation progress and measured verification results will be documented as milestones close.
+![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
-## Product capabilities
+[View events, help, neighbors and settings at 390 px](docs/evidence/narrow.webp)
 
-- **Community, membership and identity** — Neighborhood communities, membership invites, verified roles, privacy settings, profile and location granularity. Community creation, discovery, membership approval, group rules, roles and permission boundaries.
-- **Social feed, discovery and messaging** — Posts, media uploads, reactions, threads, ranking, follow and filter, discovery by approximate region. Real-time scoped chat, unread state, notifications, reconnect and abuse controls, social graph/block relationships.
-- **Events and local support requests** — Event planning, RSVP, capacity, waitlist and notifications, recurring events and volunteer tasks. Local requests, volunteer offers, assignment/confirmation, status, feedback/report and conflict prevention.
-- **Moderation and administration** — Report review, content actions, temporary/permanent bans, appeals, blocklists and community administrator controls. Community analytics, privacy export/delete, accessibility and multilingual text support, audit and moderation workload.
-- **Real-time and offline mobile resilience** — Optimistic posting with reconciliation, safe draft queue, location permission and coarse geolocation, push and media cache. Concurrent RSVP/assignment, feed pagination consistency, message reconnect/replay, abuse loads and mobile visual performance.
+## Run the local demo
 
-## Users and technology
+The host checks use Node.js 22.19.0 and npm 10.9.3. Docker Compose runs the API with Node.js 22.24.0 in Linux containers. Start Docker, then run these commands from the repository root.
 
-Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
+```sh
+npm ci
+npm run setup
+docker compose --profile app up -d --build
+```
 
-Planned stack: React Native/TypeScript, React Native Web where useful, native modules, secure storage, SQLite/TanStack Query, Node/TypeScript API, PostgreSQL, Redis, background queues, Android/iOS.
+Open [localhost:4310](http://localhost:4310) after the API starts. Check [service readiness](http://localhost:4310/health) or run `docker compose logs api`. The database and Redis listen on loopback ports 5419 and 6389. Stop services with `docker compose --profile app --profile media down`. The named database volume persists.
 
-## Roadmap
+Setup creates a local `.env` with random secrets if the file is absent. The API applies checksummed migrations and seeds once in demo mode. Seeded names, conversations and pictures are fictional. Event dates depend on the initial seed date. The first browser visit opens Sofia’s feed. From **Settings**, sign out to choose a different local profile. Demo mode allows switching identities and displays verification codes locally. Never enable it on a public host.
 
-| Milestone | Scope |
-|---|---|
-| [M1](https://github.com/ahmershahdev/civictwine/milestones) | Product research, domain architecture and delivery foundation |
-| [M2](https://github.com/ahmershahdev/civictwine/milestones) | Secure platform, identity and test foundation |
-| [M3](https://github.com/ahmershahdev/civictwine/milestones) | Community, membership and identity |
-| [M4](https://github.com/ahmershahdev/civictwine/milestones) | Social feed, discovery and messaging |
-| [M5](https://github.com/ahmershahdev/civictwine/milestones) | Events and local support requests |
-| [M6](https://github.com/ahmershahdev/civictwine/milestones) | Moderation and administration |
-| [M7](https://github.com/ahmershahdev/civictwine/milestones) | Real-time and offline mobile resilience |
-| [M8](https://github.com/ahmershahdev/civictwine/milestones) | Design excellence, security and operational resilience |
-| [M9](https://github.com/ahmershahdev/civictwine/milestones) | Full branch coverage, E2E, concurrent users and stress repair |
-| [M10](https://github.com/ahmershahdev/civictwine/milestones) | Release validation, portfolio documentation and wiki |
+### Try the roles
 
-- [Detailed roadmap](docs/ROADMAP.md)
-- [GitHub milestones](https://github.com/ahmershahdev/civictwine/milestones)
-- [Implementation issues](https://github.com/ahmershahdev/civictwine/issues)
-- [Architecture and logical ERD](docs/ARCHITECTURE.md)
-- [Security engineering](docs/SECURITY-ENGINEERING.md)
-- [100% branch coverage, multi-user and stress verification](docs/QUALITY.md)
-- [Product design, accessibility and discoverability](docs/DESIGN.md)
-- [Wiki](https://github.com/ahmershahdev/civictwine/wiki) · [Wiki publication source](docs/wiki/README.md)
+1. As Sofia, post an update, open comments, bookmark a post and message Lily. Visit **Explore** and request access to Oak Hill.
+2. In another browser profile, choose Marcus Reed, the group manager. Open Oak Hill and approve the request under **Moderation → Members**. Review reports, edit rules and create invitations from the same section.
+3. As Maya Bennett, plan a one-seat event. Have two other residents RSVP. Cancel the confirmed seat and check the second resident’s status.
+4. Post a request on **Help board**, offer help from another account, accept the offer as the requester, mark it complete as the volunteer and leave feedback.
 
-## Local development
+### Develop on the host
 
-M1 sets up pinned toolchains, reproducible local services and deterministic seed fixtures. M2–M7 implement the platform and domain modules. M9/M10 publish measured test and performance results and verified clean-clone instructions, original logo, actual final architecture, ERD, screenshots and demo. Hosted deployment remains optional.
+Stop the API container first if it occupies port 4310. Run `npm run setup` after installing dependencies, then run the following.
 
-## Contributing and license
+```sh
+npm run db
+npm run migrate
+npm run seed
+npm run build
+npm start
+```
 
+Run `npm run build` again after web edits and refresh the browser. `npm run dev` builds the browser once and watches the API. Enable photo uploads with `docker compose --profile media up -d scanner`. ClamAV requires time, network access for signatures and additional memory. Uploads fail closed if scanning fails.
+
+### Native app
+
+From `mobile/`, run `npm ci`, then `npm start` with a compatible Expo development build. Use a simulator or development device with the API available. The Android emulator default is `http://10.0.2.2:4310`. Set `EXPO_PUBLIC_API_URL` to `http://localhost:4310` for a local iOS simulator, or an HTTPS origin for other devices. Production bundles require HTTPS. Sign in, register, reset a password or open the local demo. Manage groups and enroll an authenticator in the browser. Links such as `civictwine://groups/1/events` open a screen for active members in a configured native build.
+
+The native app supports camera posts, pending text posts, chat, RSVPs, help offers and location-assisted group filtering. A physical device, push credentials and `EXPO_PUBLIC_PROJECT_ID` are needed for push testing. The native bundle command exports JavaScript for Android and iOS. Platform signing, installation and device tests are separate steps.
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `ORIGIN` | Exact browser origin. The development default is `http://localhost:4310`. |
+| `DEMO` | Set to `1` only for the isolated local sandbox. |
+| `DATABASE_URL`, `POSTGRES_PASSWORD`, `REDIS_URL` | Local PostgreSQL and Redis connections. Compose supplies internal hostnames. |
+| `MFA_KEY` | Separate 32-byte key encoded as 64 hex characters. Run `npm run setup` on an older demo to add it. Back up securely before enrollment. |
+| `AUDIT_SECRET` | Server-only key for audit fields and single-use challenge proofs. |
+| `CLAM_HOST` | ClamAV service on port 3310. |
+| `DOCKER_CLI` | Optional absolute path to the Docker executable for the restore check on nonstandard installations. |
+| `SMTP_URL`, `MAIL_FROM`, `BLOCKED_DOMAINS` | Use an SMTP URL with URL-encoded credentials. Implicit TLS on port 465 or `smtps` and required STARTTLS on other SMTP ports protect verification codes. Optional comma-separated domains also block subdomains. |
+| `PUSH_ENABLED` | Set to `1` only in a configured environment to enable outbound Expo push requests. |
+
+## Verify changes
+
+Install root and mobile dependencies and start the local database services. Test scripts create a disposable database on the local demo PostgreSQL instance. The tests require permission to create and drop their temporary database.
+
+| Command | Checks |
+| --- | --- |
+| `npm run check` | TypeScript, ESLint, domain and API tests |
+| `npm run format:check` | Prettier |
+| `npm run build` | Production browser build and root type check |
+| `npx playwright install chromium firefox webkit` then `npm run e2e` | Browser journeys. Build the web app first. |
+| `npm --prefix mobile run check`, `npm --prefix mobile test`, `npm --prefix mobile run bundle` | Native types, Jest and Expo exports |
+| `npm run coverage` | API, native and instrumented browser coverage. Fails below 100% branches per application module. |
+| `npm run restore:check` | Dump and restore into a disposable database. Pause writes for the count comparison. |
+| `docker compose --profile benchmark run --rm load` | Short k6 read workloads against the running Compose demo API |
+| `node scripts/build-index.mjs` | Refresh the long documentation index |
+
+Read the [architecture and API guide](docs/ARCHITECTURE.md), [design decisions](docs/DESIGN.md), [security engineering plan](docs/SECURITY-ENGINEERING.md), [quality gates](docs/QUALITY.md) and [wiki source](docs/wiki/Home.md).
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Apache-2.0](LICENSE)
 
+---
+
+# Civictwine architecture
+
+Civictwine runs as a modular TypeScript application. The API owns membership checks and state transitions. The browser and Expo app share TypeScript projections and action types. A private group requires an invitation. Public groups expose their name, region, rules and membership count to signed-in people, and require approval to read content.
+
+```mermaid
+flowchart LR
+    W["React and TanStack Query"] -->|cookie and same-origin JSON| API
+    M["Expo and React Native"] -->|bearer and JSON| API
+    M --> K["SecureStore session and draft queue"]
+    API["Fastify routes"] --> R["Read models and policy"]
+    API --> C["Validated commands"]
+    R --> PG[(PostgreSQL)]
+    C --> PG
+    API -->|photo in memory| AV["ClamAV and sharp"]
+    API --> RDS[(Redis)]
+    RDS -->|invalidation only| SSE["Server-sent events"]
+    SSE --> W
+    API -->|verification in non-demo mode| MAIL["SMTP"]
+    PG --> J["Notification and retention jobs"]
+    J -->|optional generic notification| E["Expo Push API"]
+```
+
+## Logical data model
+
+See the ordered migrations in `server/sql`. Foreign keys preserve identity references after account anonymization. Reports reference different content tables by kind and subject. The application validates those references inside a group transaction.
+
+```mermaid
+erDiagram
+    people ||--o{ sessions : authenticates
+    people ||--o{ members : joins
+    communities ||--o{ members : admits
+    communities ||--o{ invitations : issues
+    communities ||--o{ posts : hosts
+    people ||--o{ posts : writes
+    posts ||--o| images : attaches
+    posts ||--o{ replies : receives
+    posts ||--o{ reactions : receives
+    people ||--o{ replies : writes
+    people ||--o{ reactions : adds
+    people ||--o{ relationships : initiates
+    people ||--o{ relationships : receives
+    communities ||--o{ messages : scopes
+    people ||--o{ messages : sends
+    people ||--o{ messages : receives
+    communities ||--o{ events : schedules
+    people ||--o{ events : organizes
+    events ||--o{ rsvps : queues
+    people ||--o{ rsvps : submits
+    communities ||--o{ requests : contains
+    people ||--o{ requests : makes
+    people o|--o{ requests : fulfills
+    requests ||--o{ offers : receives
+    people ||--o{ offers : makes
+    communities ||--o{ reports : reviews
+    people ||--o{ reports : files
+    people ||--o{ notices : receives
+    communities ||--o{ notices : scopes
+    people ||--o{ receipts : owns
+```
+
+## Access matrix
+
+| Role | Access within a community | Limits |
+| --- | --- | --- |
+| Resident | Read and publish posts, attach photos, reply, react, save, follow, block, report, message, RSVP, offer and request help | Members only. Only the request owner selects a volunteer. Only the assignee can complete the task. |
+| Verified volunteer | Resident actions and a verified role label | A manager checks eligibility and assigns the role. The signed audit record includes the new role and target. No extra access to addresses. |
+| Organizer | Resident actions and creation of events and weekly series | Capacity applies independently to each occurrence. |
+| Moderator | Organizer actions, invitations, admission, content review, temporary suspensions, restorations and moderation history | Cannot act on managers, peers or themselves. |
+| Group manager | Moderator actions plus rules, promotions, role grants and permanent suspensions | Cannot demote a manager. Assign a successor before deleting an account. |
+| Platform administrator | An account flag exists in the schema | No automatic cross-group access. Platform-wide administration is unfinished. |
+
+Suspended members can see their reason and submit an appeal. Pending applicants cannot read the board. Blocking hides both sides of ordinary social reads and prevents direct interaction. Moderators see reported content for their group, including the specific reported message.
+
+## Decisions and invariants
+
+1. **Keep commands transactional.** A group row lock serializes changes within a group. This favors straightforward enforcement at neighborhood scale. Hot groups may require finer locks and instrumentation. A unique per-person operation UUID and payload digest prevent duplicate commands. Replaying an invitation cannot recover its original secret. Create a new code if delivery fails.
+2. **Use ordered rows for RSVPs.** Admission is the first N remaining rows by sequence number, where N is capacity. Cancellation or suspension promotes the next row. Weekly dates are computed in the organizer's time zone. Suspensions clear outstanding offers and reopen unfinished assignments. A request has a single assignee. An owner can choose only a person who has offered and remains eligible.
+3. **Separate private reads from invalidation.** The browser receives group refresh signals over SSE. Redis carries group IDs. The client fetches an authorized snapshot after a signal and periodically reconciles. Native chat polls while active. The board previews 200 recent messages. The web conversation view pages through stored messages in batches of 50, checks both memberships and blocks on each request, and reconciles on reconnect.
+4. **Minimize device storage.** The native client stores a session token and at most five small pending text posts per account in SecureStore. Successful posts leave the queue in order. Other changes need a live connection. The board stays in memory. No local SQLite database is needed for this bounded queue.
+5. **Fail closed for media.** Only an active member may submit a photo. Bytes stay in memory during the scanner check. A clean result must pass image decoding and WebP conversion before PostgreSQL storage. Private image reads require current membership and an unblocked author. The scanner and decoder still need production isolation and quota testing.
+6. **Keep delivery asynchronous.** Notifications enter the notices table alongside changes. A job claims up to 20 due rows using row locks, retries up to five times and sends a generic push when enabled. Delivery can repeat after a crash. Receipt tracking and dead-letter operations remain open.
+
+## API conventions
+
+The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests require an exact origin, JSON and the `X-Civic: 1` header. The native client omits cookies, supplies `X-Client: native` without Origin and uses a bearer token. All paths below are under `/api`. Errors return an error string and request ID.
+
+| Method and resource | Purpose |
+| --- | --- |
+| GET config, POST demo | Discover isolated fixture profiles and start a demo session. The demo entry point is disabled outside demo mode. |
+| POST challenge, verify, logout | Begin registration, sign-in or reset, exchange a single-use email code and any required second factor, revoke the current session |
+| POST authenticator | Prepare a session-bound secret with the current password, enable with a fresh code, or disable with the password and a second factor |
+| GET home | Signed-in profile, blocked accounts and visible communities |
+| POST groups, redeem, profile, device | Create a group, redeem an invitation, edit a profile or register a device token |
+| GET export, POST delete | Export account records as JSON or anonymize the account with explicit confirmation |
+| GET :group/board, :group/feed?before=ID | Load a member snapshot or 20 older posts by descending identifier |
+| GET :group/messages?peer=ID&before=ID | Page through one authorized conversation. Omit before for the latest 50. |
+| GET :group/review, :group/image/:post, :group/updates | Read moderation data, an authorized image or refresh signals |
+| POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
+
+For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
+
+## Authenticator recovery
+
+Registered residents can enable a time-based authenticator in browser settings. Enrollment requires the current password. The API seals each random seed with AES-GCM using a dedicated server key and the user ID as associated data. Redis holds an encrypted setup value for five minutes. A fresh code confirms enrollment, which issues eight single-use recovery codes. The database stores their hashes. Only the signed-in user sees the original codes at setup.
+
+The [OTPAuth](https://github.com/hectorm/otpauth) library checks six digits within one 30-second interval on either side of the server clock. The server locks the account before checking monotonic time steps or consuming a recovery code. Password reset and sign-in use the same factor checks. Reset and session issuance share a transaction. Changes to enrollment revoke other sessions. Keep the encryption key separate from database backups and recover it before starting a restore. The application has no operator bypass for a lost authenticator and exhausted recovery codes.
+
+## Operations
+
+The API process also runs the job timers. PostgreSQL stores durable records, signed audit fields and migration checksums. Redis holds short-lived verification challenges, request counters and invalidation channels. Keep each environment separate. Apply additive migrations before starting clients. Back up before schema changes and restore to a new database to validate a rollback. Never edit an applied migration.
+
+The local setup shares the database owner role and has no TLS between services. A production deployment needs separate database principals, encrypted connections, managed secrets, tested key rotation, centrally monitored logs and a reviewed retention schedule.
+
+---
+
+# User experience, visual research and discoverability
+
+## Implemented direction
+
+The primary audience is a resident deciding what to read, attend or offer. A persistent group selector and local feed keep the audience visible before posting. Desktop separates navigation, activity and the neighborhood calendar. Narrow screens keep the composer and feed in reading order, move navigation and search into the menu, and offer independent event and help views. The web app offers Light and Dark. Light is the default, including for a legacy System preference. The app applies the saved choice before first paint. All six dropdowns share a native select, an inset chevron and theme colors. Browsers supporting [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select) also show themed highlights and checkmarks. Other platforms keep their accessible system picker and inherit the selected color scheme.
+
+### Visual research
+
+- [Hadi Community on Awwwards](https://www.awwwards.com/sites/hadi-community) uses a tight wordmark, rounded type and a single strong accent. Civictwine applies that contrast to the primary action and active destination.
+- [Readymag NYC Community Event on Awwwards](https://www.awwwards.com/sites/readymag-nyc-community-event) puts location and date in distinct positions. The calendar uses compact month and day tiles beside the title, with local times beneath.
+- [Glocal Community Partners on Awwwards](https://www.awwwards.com/sites/glocal-community-partners) pairs human photography with approachable lettering. The member feed uses portraits and local photography, while an illustrated neighborhood distinguishes the group panel.
+- [Luma Discover](https://luma.com/discover) groups scannable topics by icon and name. The composer uses three labeled shortcuts. [Meetup](https://www.meetup.com/) places search near location, which informed the persistent desktop search and neighborhood selector.
+
+### Identity and interaction
+
+The original mark interlocks two hearts. The browser uses DM Sans, a 4 px spacing scale, dark green text (#192d29), leaf green actions (#0b7050), mint selection (#e1f2e9), a neutral background (#f6f7f5), and peach date tiles. Dark mode uses a deep green surface (#192520) and light mint text for links. Small screens shorten the composer prompt. Accent colors always have text or a state label. Native uses platform text with the same palette.
+
+The neighborhood illustration, market photograph and nine synthetic portraits were generated for this project. They depict no actual member profiles or addresses. DM Sans comes from Fontsource under the SIL Open Font License. Lucide supplies interface icons under its ISC license with the included upstream notices. The public files are illustrative demo assets. Uploaded content has a separate authorized route.
+
+Search yields space before the Create post button or avatar can shrink. Below 781 px, the create action retains its accessible name and a 44 px target. Navigation, dialogs and confirmations enter over 200 ms. Controls use shorter state transitions. Reduced motion removes both.
+
+The browser uses a modal dialog for composing, keeps visible focus outlines, restores focus on dismissal and honors reduced motion. Native text drafts show a pending state and allow retry or discard. The app asks for camera and location only after explicit actions. The private browser workspace uses noindex and disallows crawling. It has no public marketing routes or sitemap.
+
+## Release targets
+
+Civictwine — Location-oriented community network.
+
+Mobile social community platform for neighborhood groups, events, volunteer requests, local discussion and accountable moderation.
+
+Use mobile-first, role-specific navigation and accessible primary workflows. Device capabilities: Push, camera, approximate location, offline drafts, secure storage. Provide companion website/operations console where required by the product. Native interaction, permission prompts, offline draft status, and responsive web pages should support actual user tasks.
+
+Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
+
+- Research at least three relevant Awwwards/product examples and domain workflows in M1, document inspiration and decisions, create original identity, information architecture, states, typography, spacing, tokens and accessible prototype. Use realistic assets where appropriate with licensing and attribution. Prioritize user task completion and originality.
+- Build responsive Light and Dark themes, keyboard-friendly controls, appropriate touch target sizes, visible focus, color-independent status and screen reader semantics. Use motion with purpose and reduced-motion alternatives. Add Three.js/3D or Lenis-style scroll only if it meaningfully communicates product behavior and respects accessibility/device capability. Do not place ornamental motion in critical transactions/tasks.
+- Design loading, empty, validation, permission denied, 404, error, offline and reconnect behavior. Cache safe shell/public content, protect private data, distinguish pending offline drafts from confirmed server mutations, reconcile versioned updates and revalidate permissions, prices, deadlines, capacity and transaction state.
+- Public web surfaces use meaningful headings, stable clean slugs, breadcrumbs where appropriate, real 404 status, canonical URLs, title/description, OG metadata, sitemap/robots and JSON-LD that matches visible content. Restrict private pages with authorization and noindex. Generate public-only llms.txt/llms-full.txt from accurate documentation.
+- Use public/private cache headers, fingerprinted assets, ETags, negotiated gzip/Brotli, compression of images, byte budgets, pagination/virtualized lists where needed, scoped cache keys and invalidation after writes. Native apps measure launch and resource use; web measures Core Web Vitals and slow/network-failure states. Avoid shared cache leaks.
+- At release capture actual consistent viewport screenshot grids in 2x2/3x3 layout for key role workflows, alt text, polished original logo, diagrams and setup. Include UI screenshots in README and wiki alongside actual test/benchmark evidence.
+
+## Sources
+
+- [Awwwards performance and usability guidance](https://www.awwwards.com/mobile-excellence-guidelines.pdf)
+- [Awwwards offline PWA design](https://pwa-book.awwwards.com/chapter-6)
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+- [Core Web Vitals](https://web.dev/articles/vitals)
 
 ---
 
 # Civictwine enterprise delivery roadmap
 
-All ten milestones are planned and tracked. Incrementally implement, test and verify each workstream. Dates remain open until estimated. Each milestone has one tracking issue with two detailed workstreams and explicit acceptance checks.
+The [verification report](VERIFICATION.md) records implementation progress, measured checks and release blockers. Unchecked items still require verification. Incrementally implement, test and verify each workstream. Dates remain open until estimated. Each milestone has one tracking issue with two detailed workstreams and explicit acceptance checks.
 
 ## M1 - Product research, domain architecture and delivery foundation
 
-- [ ] Define product scope, roles, journeys, original design and accessibility targets. Analyze at least three relevant design/product references and meaningful industry workflows. Document role/action matrix, logical ERD, architecture, domain invariants, security threats, data licensing and local sandbox boundaries. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
-- [ ] Establish repository conventions, pinned toolchains, modular architecture, API contracts, fixtures, Compose plan, CI and test strategy. Planned stack: React Native/TypeScript, React Native Web where useful, native modules, secure storage, SQLite/TanStack Query, Node/TypeScript API, PostgreSQL, Redis, background queues, Android/iOS.
+- [x] Define product scope, roles, journeys, original design and accessibility targets. Analyze at least three relevant design/product references and meaningful industry workflows. Document role/action matrix, logical ERD, architecture, domain invariants, security threats, data licensing and local sandbox boundaries. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
+- [x] Establish repository conventions, pinned toolchains, modular architecture, API contracts, fixtures, Compose plan, CI and test strategy. Planned stack: React Native/TypeScript, React Native Web where useful, native modules, secure storage, SQLite/TanStack Query, Node/TypeScript API, PostgreSQL, Redis, background queues, Android/iOS.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -76,29 +271,29 @@ All ten milestones are planned and tracked. Incrementally implement, test and ve
 
 ## M3 - Community, membership and identity
 
-- [ ] Neighborhood communities, membership invites, verified roles, privacy settings, profile and location granularity.
-- [ ] Community creation, discovery, membership approval, group rules, roles and permission boundaries.
+- [x] Neighborhood communities, membership invites, verified roles, privacy settings, profile and location granularity.
+- [x] Community creation, discovery, membership approval, group rules, roles and permission boundaries.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
 ## M4 - Social feed, discovery and messaging
 
-- [ ] Posts, media uploads, reactions, threads, ranking, follow and filter, discovery by approximate region.
-- [ ] Real-time scoped chat, unread state, notifications, reconnect and abuse controls, social graph/block relationships.
+- [x] Posts, media uploads, reactions, threads, ranking, follow and filter, discovery by approximate region.
+- [x] Real-time scoped chat, unread state, notifications, reconnect and abuse controls, social graph/block relationships.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
 ## M5 - Events and local support requests
 
-- [ ] Event planning, RSVP, capacity, waitlist and notifications, recurring events and volunteer tasks.
-- [ ] Local requests, volunteer offers, assignment/confirmation, status, feedback/report and conflict prevention.
+- [x] Event planning, RSVP, capacity, waitlist and notifications, recurring events and volunteer tasks.
+- [x] Local requests, volunteer offers, assignment/confirmation, status, feedback/report and conflict prevention.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
 ## M6 - Moderation and administration
 
-- [ ] Report review, content actions, temporary/permanent bans, appeals, blocklists and community administrator controls.
-- [ ] Community analytics, privacy export/delete, accessibility and multilingual text support, audit and moderation workload.
+- [x] Report review, content actions, temporary/permanent bans, appeals, blocklists and community administrator controls.
+- [x] Community analytics, privacy export/delete, accessibility and multilingual text support, audit and moderation workload.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -111,7 +306,7 @@ All ten milestones are planned and tracked. Incrementally implement, test and ve
 
 ## M8 - Design excellence, security and operational resilience
 
-- [ ] Complete purposeful mobile/web interfaces and all loading, empty, errors, offline/reconnect, accessibility, dark/light/system themes and responsive workflows. Add public-page SEO, structured data, breadcrumbs, clean URLs, gzip/Brotli, safe caching/invalidation, 404, public-only llms.txt and performance/visual reviews where relevant.
+- [ ] Complete purposeful mobile/web interfaces and all loading, empty, errors, offline/reconnect, accessibility, Light and Dark web themes, native theme support and responsive workflows. Add public-page SEO, structured data, breadcrumbs, clean URLs, gzip/Brotli, safe caching/invalidation, 404, public-only llms.txt and performance/visual reviews where relevant.
 - [ ] Verify threat model, injection, access/tenant checks, signatures and audit, replay/races, abuse controls, resource/PDoS, malicious/corrupt file quarantine and scanner failure, secret/dependency/container scans, data retention, backup/restore, observability and safe recovery. Stalking/location leakage, harassment, private groups, spam/bots, malicious uploads, doxxing, abusive reports and message auth.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
@@ -130,93 +325,68 @@ All ten milestones are planned and tracked. Incrementally implement, test and ve
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
-
 ---
 
-# Proposed architecture and logical data model
+# Verification, benchmarking and release plan
 
-Mobile social community platform for neighborhood groups, events, volunteer requests, local discussion and accountable moderation.
+For executed checks, limitations and the test matrix, see the [verification record](VERIFICATION.md). The requirements below remain the release criteria.
 
-The design is initially a modular application with purposeful service boundaries. Validate at M1, document decisions, and update at M10 to represent implemented services. Local Docker Compose provides deterministic backend/data/worker environments, while native clients run on supported device/emulator build profiles if relevant.
+## Tests throughout development
 
-```mermaid
-flowchart TD
-    U["React Native app and companion website/console"] --> A["TypeScript mobile domain and native adapters"]
-    A --> P["REST and real-time API (Node/TypeScript)"]
-    P --> D[Domain authorization and business invariants]
-    D --> B["PostgreSQL, Redis and device SQLite"]
-    D --> W["Job workers and sync / native integrations"]
-    W --> D
-    D --> Q[Quarantined uploads and scanned artifacts]
-    D --> O[Structured audit, metrics and traces]
-    W --> O
-```
+- Maintain a role/task/endpoint-to-test traceability matrix covering every supported user workflow, permitted/forbidden operation, domain invariant, device permission, worker job, integration, schema and error state. Test with seeded synthetic fixtures and isolated local services.
+- Require **100% project-wide first-party branch coverage** in M9 and M10. Gate each authored module/language and aggregate where meaningful, transparently exclude only generated/vendor fixtures, measure line/function metrics and exception paths too, and add behavioral assertions and mutation/property-based tests for critical invariants. Verify chosen coverage tooling and collect native/Dart VM branch data where needed rather than claiming line coverage is branch coverage. Record instrumented E2E coverage where supported and explicit tests for SQL stored logic/native paths.
+- Planned tooling: Jest and React Native Testing Library, Detox or Maestro native E2E, backend TypeScript coverage, Playwright for companion web pages/console, k6, Docker Compose.
+- Unit/component tests with Jest/RNTL and native E2E with Detox or Maestro on actual/simulated Android and iOS where compatible. Test permission denial, push, deep links, app resume, screen sizes, biometrics adapter, secure storage, offline queues, reconnect, camera/media/GPS capabilities as applicable, accessibility and native performance. Browser Playwright covers the website and operations UI.
+- Test concurrency with barriers, retries, abort and timeouts, duplicate/out-of-order events, stale versions, idempotency, state reconciliation and race conditions. Verify no cross-tenant or unauthorized actions. Test corrupt and oversized files, XSS/injection, auth/session/CSRF/CSP, throttling, bans, secret handling and resource exhaustion. Use EICAR and harmless synthetic malicious-input fixtures, with scanner unavailable/quarantine path.
+- Use accessibility (automated and manual keyboard/screen reader checks), visual regression, responsive design, loading/empty/error/offline states and controlled network failure. Native mobile flows run on supported devices/emulators and public/companion web surfaces use Playwright Chromium/Firefox/WebKit.
+- Use Docker Compose and isolated test services for backend, API, data stores and workers. Test clean build, seed, readiness/health, container restart, service failure, resource ceilings, queue replay, recovery, migration compatibility and backup/restore. Native emulator/device runs can use the same local containerized APIs; do not misrepresent isolated API clients as emulators or iOS support.
 
-## Logical ERD
+## Multi-user and performance gates
 
-```mermaid
-erDiagram
-    COMMUNITY ||--o{ MEMBERSHIP : grants
-    COMMUNITY ||--o{ POST : contains
-    POST ||--o{ COMMENT : receives
-    COMMUNITY ||--o{ EVENT : hosts
-    EVENT ||--o{ RSVP : tracks
-    COMMUNITY ||--o{ HELP_REQUEST : raises
-    POST ||--o{ REPORT : receives
-```
+- Run smoke, then five independent role-based clients and ten concurrent clients through the complete workflow matrix, with distinct users, role scopes, shared operations and deterministic seed. Run real UI device/browser scenarios as available and concurrent local API clients for backend contention. If emulator capacity is limited, record device batching and combined API assertions separately.
+- Reproduce each break using request IDs, console logs, network traces, screenshots, seed, error and affected invariants. Fix defects and add regression tests. Rerun affected and full suite after repair.
+- Run k6 or equivalent smoke/baseline/load 5/10 users, ramped stress/breakpoint, spike and soak workloads on the isolated stack. Record p50/p95/p99, throughput, memory/CPU, queue lag, DB query performance and failure rate, with explicit per-workload budgets and environmental limits. Test overload behavior and recovery rather than treating stress as a pass when errors occur.
+- For native apps measure launch, scroll/frame, battery/CPU/storage, image/media memory and reconnect timing with representative fixtures. For data/ML workloads track training reproducibility, accuracy/quality baselines, drift, inference latency/resource and pipeline integrity separate from software coverage. For SQL Server validate actual dialect, execution plans, constraints and reconciliation.
+- Publish actual logs, report artifacts, branch coverage numbers, security/adversarial findings, benchmark charts, and evidence of final rerun. Record unverified device or optional deployment limits honestly.
 
-## Planned technology
+## Project-specific journey and abuse cases
 
-| Layer | Approach |
-|---|---|
-| Stack | React Native/TypeScript, React Native Web where useful, native modules, secure storage, SQLite/TanStack Query, Node/TypeScript API, PostgreSQL, Redis, background queues, Android/iOS |
-| Domain specialization | Push, camera, approximate location, offline drafts, secure storage. |
-| Quality | Jest and React Native Testing Library, Detox or Maestro native E2E, backend TypeScript coverage, Playwright for companion web pages/console, k6, Docker Compose |
-| Operations | Docker Compose, GitHub Actions, local seeded environments, health checks and observability |
+Resident joins neighborhood, creates post, messages member, RSVPs and volunteers for task; group admin moderates reports and bans repeat abuser; reconnect and competing RSVP tests preserve capacity.
 
-## Design and ownership
+Stalking/location leakage, harassment, private groups, spam/bots, malicious uploads, doxxing, abusive reports and message auth.
 
-- Separate presentation, domain behavior, application services, adapter/repository contracts, persistence and controlled workers. Choose data modeling, validation and transactions based on integrity requirements. Avoid unnecessary microservices and dependencies.
-- Keep authoritative state in authorized application services, with scoped identifiers and ownership. Document job isolation, APIs, event schemas, signatures, replay, retry and concurrency. Mobile clients use versioned local state and reconnect reconciliation, while backend services validate permissions/invariants.
-- Maintain API schema, migration/seed, integration simulator, model/data licensing where relevant, accessibility and documentation. No hardcoded credentials, sensitive sample records or real payment/medical/financial actions in demo environments.
-- Define roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator. Establish an access matrix and data/field restrictions, audit history and deletion/retention behavior before implementing modules.
-- In M1 pin toolchains and dependency versions, establish local run/test commands and meaningful ADRs. In M10 update diagrams and include final screenshots and verified build/test evidence.
+Include each M3–M7 subworkflow from ROADMAP.md in the test matrix. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
 
+## Final completion (M10)
 
----
+Verify a clean clone, install/build/seed, all test gates, final 5/10-user scenarios, benchmark and security reports, restore drill, actual screenshots and architecture, public documentation, SBOM and version release. Hosted deployment is optional.
 
-# User experience, visual research and discoverability
+## References
 
-## Project design direction
-
-Civictwine — Location-oriented community network.
-
-Mobile social community platform for neighborhood groups, events, volunteer requests, local discussion and accountable moderation.
-
-Use mobile-first, role-specific navigation and accessible primary workflows. Device capabilities: Push, camera, approximate location, offline drafts, secure storage. Provide companion website/operations console where required by the product. Native interaction, permission prompts, offline draft status, and responsive web pages should support actual user tasks.
-
-Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
-
-- Research at least three relevant Awwwards/product examples and domain workflows in M1, document inspiration and decisions, create original identity, information architecture, states, typography, spacing, tokens and accessible prototype. Use realistic assets where appropriate with licensing and attribution. Prioritize user task completion and originality.
-- Build responsive light/dark/system themes, keyboard-friendly controls, appropriate touch target sizes, visible focus, color-independent status and screen reader semantics. Use motion with purpose and reduced-motion alternatives. Add Three.js/3D or Lenis-style scroll only if it meaningfully communicates product behavior and respects accessibility/device capability. Do not place ornamental motion in critical transactions/tasks.
-- Design loading, empty, validation, permission denied, 404, error, offline and reconnect behavior. Cache safe shell/public content, protect private data, distinguish pending offline drafts from confirmed server mutations, reconcile versioned updates and revalidate permissions, prices, deadlines, capacity and transaction state.
-- Public web surfaces use meaningful headings, stable clean slugs, breadcrumbs where appropriate, real 404 status, canonical URLs, title/description, OG metadata, sitemap/robots and JSON-LD that matches visible content. Restrict private pages with authorization and noindex. Generate public-only llms.txt/llms-full.txt from accurate documentation.
-- Use public/private cache headers, fingerprinted assets, ETags, negotiated gzip/Brotli, compression of images, byte budgets, pagination/virtualized lists where needed, scoped cache keys and invalidation after writes. Native apps measure launch and resource use; web measures Core Web Vitals and slow/network-failure states. Avoid shared cache leaks.
-- At release capture actual consistent viewport screenshot grids in 2x2/3x3 layout for key role workflows, alt text, polished original logo, diagrams and setup. Include UI screenshots in README and wiki alongside actual test/benchmark evidence.
-
-## Sources
-
-- [Awwwards performance and usability guidance](https://www.awwwards.com/mobile-excellence-guidelines.pdf)
-- [Awwwards offline PWA design](https://pwa-book.awwwards.com/chapter-6)
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
-- [Core Web Vitals](https://web.dev/articles/vitals)
-
+- [Stack-specific official testing or operational documentation](https://wix.github.io/Detox/docs/introduction/getting-started/)
+- [Playwright](https://playwright.dev/)
+- [Grafana k6 scenarios](https://grafana.com/docs/k6/latest/using-k6/scenarios/)
+- [OWASP ASVS](https://asvs.owasp.org/)
+- [OWASP MASVS](https://mas.owasp.org/)
 
 ---
 
 # Security engineering and threat model
 
-Status: planned controls and release requirements. Implement and verify controls during each milestone, starting with identity and request boundaries in M2.
+The following controls are release requirements. See the [verification record](VERIFICATION.md) for the tested subset.
+
+## Current trust boundaries
+
+| Threat | Current control | Residual risk |
+| --- | --- | --- |
+| Location disclosure and stalking | A member chooses whether to share a region. Native location filtering uses the resolved city and never sends coordinates to this API. Blocks apply in both directions. | Text, photos and event descriptions can reveal location. Evaluate device geocoding privacy and metadata leakage before rollout. |
+| Group boundary violations | Every board and review read checks current membership. Commands check group, role and object. Private groups use expiring single-use invitations. | Test stale sessions, multiple processes and account removal during concurrent changes. |
+| Replay, sign-in abuse and credential theft | Argon2id, hashed opaque sessions, single-use proof in Redis, email and IP counters, reset revocation, optional authenticator verification, strict origins and custom JSON request headers. | Authenticator enrollment, one-time recovery and revocation are tested on synthetic accounts. Complete breached-password screening, key rotation drills and real mail delivery tests. |
+| Malicious uploads | Size checks, two concurrent scans per process, INSTREAM scanning, decoded pixel limits, re-encoding and authorized reads. | Live ClamAV accepted a generated PNG and rejected the EICAR fixture. Monitor signature freshness. The API process still performs decoding. Test quarantine, quotas and worker isolation. |
+| Harassment and malicious reports | Unread state and chat are limited to participants. Reports reference existing content. Reviewers see only the reported message. Members can block, report and appeal. | Invalidation timing can reveal group activity. Verify policy for conflicts of interest and stronger abuse quotas. |
+| Unavailable dependencies | Health checks, bounded connection waits, fail-closed uploads, expiring sessions, retries and PostgreSQL restore rehearsal. | Redis outages, overloaded queues and sustained stress need additional fault injection. |
+
+Do not publish the demo environment. Its login selector, simulated email verification and single local database owner are for development only. Never reuse a demo database for real accounts.
 
 ## Security baseline
 
@@ -260,45 +430,91 @@ Maintain a control-to-test matrix. Release gates include authorization, data int
 - [OWASP File Upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
 - [OWASP LLM prompt injection guidance](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html)
 
-
 ---
 
-# Verification, benchmarking and release plan
+# Verification record
 
-## Tests throughout development
+This record describes the local development build on Windows with Node 22.19.0, npm 10.9.3 and Docker Desktop Linux containers. It uses synthetic data. The roadmap and security plan remain acceptance requirements. The 100% branch gate failed.
 
-- Maintain a role/task/endpoint-to-test traceability matrix covering every supported user workflow, permitted/forbidden operation, domain invariant, device permission, worker job, integration, schema and error state. Test with seeded synthetic fixtures and isolated local services.
-- Require **100% project-wide first-party branch coverage** in M9 and M10. Gate each authored module/language and aggregate where meaningful, transparently exclude only generated/vendor fixtures, measure line/function metrics and exception paths too, and add behavioral assertions and mutation/property-based tests for critical invariants. Verify chosen coverage tooling and collect native/Dart VM branch data where needed rather than claiming line coverage is branch coverage. Record instrumented E2E coverage where supported and explicit tests for SQL stored logic/native paths.
-- Planned tooling: Jest and React Native Testing Library, Detox or Maestro native E2E, backend TypeScript coverage, Playwright for companion web pages/console, k6, Docker Compose.
-- Unit/component tests with Jest/RNTL and native E2E with Detox or Maestro on actual/simulated Android and iOS where compatible. Test permission denial, push, deep links, app resume, screen sizes, biometrics adapter, secure storage, offline queues, reconnect, camera/media/GPS capabilities as applicable, accessibility and native performance. Browser Playwright covers the website and operations UI.
-- Test concurrency with barriers, retries, abort and timeouts, duplicate/out-of-order events, stale versions, idempotency, state reconciliation and race conditions. Verify no cross-tenant or unauthorized actions. Test corrupt and oversized files, XSS/injection, auth/session/CSRF/CSP, throttling, bans, secret handling and resource exhaustion. Use EICAR and harmless synthetic malicious-input fixtures, with scanner unavailable/quarantine path.
-- Use accessibility (automated and manual keyboard/screen reader checks), visual regression, responsive design, loading/empty/error/offline states and controlled network failure. Native mobile flows run on supported devices/emulators and public/companion web surfaces use Playwright Chromium/Firefox/WebKit.
-- Use Docker Compose and isolated test services for backend, API, data stores and workers. Test clean build, seed, readiness/health, container restart, service failure, resource ceilings, queue replay, recovery, migration compatibility and backup/restore. Native emulator/device runs can use the same local containerized APIs; do not misrepresent isolated API clients as emulators or iOS support.
+| Final local check | Outcome |
+| --- | --- |
+| TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
+| Vitest domain, integration and media tests | 27 passed |
+| Native Jest component and adapter tests | 5 passed |
+| Playwright desktop, narrow menu and manager flows | 18 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 27 application modules | 755 of 1,051 branches, 71.83% |
+| Lines, statements and functions | 75.54%, 74.59% and 67.05% respectively |
 
-## Multi-user and performance gates
+The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after the connection recovery fix. The coverage command correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
 
-- Run smoke, then five independent role-based clients and ten concurrent clients through the complete workflow matrix, with distinct users, role scopes, shared operations and deterministic seed. Run real UI device/browser scenarios as available and concurrent local API clients for backend contention. If emulator capacity is limited, record device batching and combined API assertions separately.
-- Reproduce each break using request IDs, console logs, network traces, screenshots, seed, error and affected invariants. Fix defects and add regression tests. Rerun affected and full suite after repair.
-- Run k6 or equivalent smoke/baseline/load 5/10 users, ramped stress/breakpoint, spike and soak workloads on the isolated stack. Record p50/p95/p99, throughput, memory/CPU, queue lag, DB query performance and failure rate, with explicit per-workload budgets and environmental limits. Test overload behavior and recovery rather than treating stress as a pass when errors occur.
-- For native apps measure launch, scroll/frame, battery/CPU/storage, image/media memory and reconnect timing with representative fixtures. For data/ML workloads track training reproducibility, accuracy/quality baselines, drift, inference latency/resource and pipeline integrity separate from software coverage. For SQL Server validate actual dialect, execution plans, constraints and reconciliation.
-- Publish actual logs, report artifacts, branch coverage numbers, security/adversarial findings, benchmark charts, and evidence of final rerun. Record unverified device or optional deployment limits honestly.
+## Milestone assessment
 
-## Project-specific journey and abuse cases
+| Milestone | Implemented and exercised | Remaining evidence or scope |
+| --- | --- | --- |
+| M1 | Research, original identity, access matrix, API contracts, schema, Compose, pinned tools, seeded fixtures and CI | The application workflow runs against a clean GitHub checkout. |
+| M2 | Normalized and verified email, Argon2id, optional encrypted authenticator enrollment, one-use recovery, reset protection, session revocation, scoped roles, origin and nonce checks, throttling, audit fields and media scanning | Verify SMTP delivery and key rotation, maintain disposable and breached credential policies and extend adversarial testing. |
+| M3 | Group creation, private discovery boundaries, concurrent single-use invitation redemption, pending approval, eligibility labels, region privacy, rules and role grants | A manager verifies volunteer eligibility. Only a city or region is shared, with opt-in visibility. |
+| M4 | Posting, replies, reactions, bookmarks, following, filtering, ranking, regional discovery, authenticated photo reads, scoped chat, unread state, blocks and reconnection | Search and ranking use loaded posts. The browser retrieves earlier messages in batches of 50. A live ClamAV check accepted a clean PNG and rejected the standard antivirus test fixture. |
+| M5 | Weekly dates across a daylight-saving transition, ordered waitlists, cancellation, in-app notices, assignment races, suspension, reassignment, completion and feedback | Device push delivery is tracked separately. Each occurrence has its own waitlist. |
+| M6 | Scoped moderation, temporary and permanent suspensions, appeals, blocks, counts, role history with signature checks, exports, anonymization and right-to-left message rendering | Community administration is scoped to each group. The interface is in English and supports multilingual content. No cross-group administrator override. |
+| M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Verify device builds, deep links, offline media, reconnect, background behavior, push and performance on Android and iOS. Native supports a subset of browser features. |
+| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, signature freshness monitoring, container review, overload and recovery drills, mobile security review and control mapping remain open. |
+| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, mutation tests, long-duration mixed workloads and native end-to-end testing remain open. |
+| M10 | Local Docker build, clean CI build, wiki source, setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Release gates, reviewed dependency inventories, live wiki initialization and release tag remain open. No release or public package is published. |
 
-Resident joins neighborhood, creates post, messages member, RSVPs and volunteers for task; group admin moderates reports and bans repeat abuser; reconnect and competing RSVP tests preserve capacity.
+## Traceability
 
-Stalking/location leakage, harassment, private groups, spam/bots, malicious uploads, doxxing, abusive reports and message auth.
+| Evidence | Behaviors | Method |
+| --- | --- | --- |
+| `tests/model.test.ts` | Role capabilities, seat boundaries and invalid commands | Vitest data-driven assertions |
+| `tests/api.test.ts` | Authentication, recovery, CSRF, group privacy, invitations, approval, account export and deletion, cross-group denial, role changes, moderation, replay, feed cursors, messaging and blocking | Fastify request injection with distinct sessions and a disposable PostgreSQL database |
+| `tests/api.test.ts` | Five and ten people compete for three seats. Canceling the first promotes the fourth. Competing assignments produce exactly one winner and conflicts for the rest. | Concurrent requests from distinct fixture accounts, with the requester submitting competing choices |
+| `tests/media.test.ts` | Size, MIME type, corrupt images, clean re-encoding, threat result and unavailable scanner | Synthetic local TCP scanner stub and real sharp decoding |
+| `tests/web.spec.ts` | Desktop posting, replies, reactions, saving, RSVP, cancellation, requests, messages, privacy controls, keyboard dialog dismissal, menu navigation at 390 px, report review, invitation creation, recurring event planning, authenticator enrollment, recovery codes and right-to-left message recovery after disconnect | Playwright and axe |
+| `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
+| `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of five counts | Docker Compose PostgreSQL |
+| `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
 
-Include each M3–M7 subworkflow from ROADMAP.md in the test matrix. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
+## Local checks
 
-## Final completion (M10)
+In an isolated Compose project, stopping Redis caused a failed readiness probe and restarting it restored service. Stopping PostgreSQL initially terminated the API because the pool reported an idle connection error without a listener. With the fix, each dependency outage returned HTTP 500 from readiness. Restarting the dependency restored HTTP 200 without restarting the API. A separate API restart preserved all 12 seeded residents. The regression check stops and starts each dependency on the disposable CI runner.
 
-Verify a clean clone, install/build/seed, all test gates, final 5/10-user scenarios, benchmark and security reports, restore drill, actual screenshots and architecture, public documentation, SBOM and version release. Hosted deployment is optional.
+The [clean GitHub runner](https://github.com/ahmershahdev/civictwine/actions/runs/52561214434) installed both lockfiles, ran the application checks, exported the Android and iOS bundles, passed all three browser suites, restored the seeded database and started the Docker demo. Pull requests run the behavioral checks. A manual release run also enforces full branch coverage.
 
-## References
+The initial browser test used an exact text locator that included option text. Targeting the Topic combobox by accessible role fixed that test. A cold React Native startup also exceeded the default five-second Jest timeout. The sign-in test now allows 30 seconds for the first render. A clean Linux run timed out on the Firefox registration flow after Chromium had exercised the same seeded profiles and shared request limits. Each browser now runs against a newly migrated PostgreSQL database and a separate Redis namespace. The application limits and coverage gate remain unchanged.
 
-- [Stack-specific official testing or operational documentation](https://wix.github.io/Detox/docs/introduction/getting-started/)
-- [Playwright](https://playwright.dev/)
-- [Grafana k6 scenarios](https://grafana.com/docs/k6/latest/using-k6/scenarios/)
-- [OWASP ASVS](https://asvs.owasp.org/)
-- [OWASP MASVS](https://mas.owasp.org/)
+
+The Docker image installed root dependencies with npm ci. The standalone mobile lockfile also passed an offline npm ci dry run after removing an obsolete parent package record. The database migration ran on an empty database and the demo seeded 12 fictional accounts. The restore check matched 12 people, 50 memberships, four posts, zero RSVPs and two audit records in the initial run. A second restore matched all five counts with 20 audit records. This is a count comparison. It does not verify byte-for-byte recovery, media integrity or production recovery times.
+
+CycloneDX generation succeeded for both dependency trees with 435 platform components and 1,110 mobile components. Expo exported Hermes bundles for Android and iOS, about 1.7 MB each. The device adapters were mocked in Jest. There was no device installation, App Store signing, push delivery or battery measurement. The Windows environment has no local iOS simulator or Xcode. The Android SDK directory lacks installed build platforms and build tools. A Maestro flow is included for a configured development build.
+
+The [desktop grid](evidence/screens.webp) and [narrow browser grid](evidence/narrow.webp) show the running companion app. The browser review covered 1440, 768, 390 and 320 CSS pixels, including independent light and dark inspection. The original narrow composer truncated its prompt. The narrow prompt now fits, and mobile search is available in the menu. Automated scans exposed an inaccessible reaction count and duplicate landmark names. Keyboard testing exposed a missing return focus after Escape. All three issues were corrected. Slow runs exposed duplicate refreshes from commands and live events. The app now refreshes relevant queries and coalesces live signals. The UI suite allows up to 15 seconds for asynchronous expectations. The axe checks cover the feed and dark Settings. A follow-up regression checks 12 widths between 320 and 1440 px. At 820 px the original header shrank the avatar to 21 by 40 px and clipped the Create post label. Reserving intrinsic action width restores a 40 px circle and a single-line button. The expanded picker, selected option and arrow were visually reviewed in both themes. Screen-reader speech and physical touch targets still need human verification.
+
+The running image returned 200 for readiness, 401 for an anonymous profile request and 404 for unknown paths. Separate HTML requests supplied distinct script nonces. Both npm audits reported zero known advisories after updating the mobile test stack and overriding affected transitive versions. Gitleaks reported no leaks in a local source snapshot. These checks establish neither comprehensive security nor compliance. The Compose API starts as a non-root process. Its health endpoint checks PostgreSQL and Redis. Media tests use a deterministic TCP stub for scanner faults. In a separate Compose check, ClamAV updated its signatures after DNS retries. The API converted a synthetic 48 by 48 PNG to WebP. It returned HTTP error code 400 from the scanner stage for the harmless [EICAR test string](https://www.eicar.org/download-anti-malware-testfile/) in memory. ClamAV logged the Eicar-Test-Signature detection.
+
+Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The runtime now copies the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. Review the current image findings before a release. Manual release runs fail for any high or critical finding.
+
+## Short read workload
+
+The [local k6 run](evidence/k6.txt) made 267 HTTP requests including setup. All 256 board checks passed. The aggregate rate was 2.10 requests per second with no failed HTTP requests. Each iteration slept three seconds. Ten synthetic sessions were reused as virtual users increased. The spike therefore represents 25 readers with at most ten distinct identities. Other local verification was also running. Use this as a functional baseline only.
+
+| Scenario | Virtual users | Duration | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Smoke | 1 | 5 s | 76.71 ms | 111.94 ms | 115.08 ms |
+| Baseline | 5 | 10 s | 64.25 ms | 328.90 ms | 337.25 ms |
+| Load | 10 | 10 s | 52.00 ms | 600.58 ms | 613.45 ms |
+| Ramp | 1–15 | 15 s | 29.67 ms | 53.49 ms | 55.80 ms |
+| Spike | 25 | 6 s | 321.39 ms | 1.15 s | 1.17 s |
+| Steady | 5 | 60 s | 35.09 ms | 72.86 ms | 112.69 ms |
+
+The thresholds are p95 under 1.2 seconds per phase, fewer than 1% failed HTTP requests and more than 99% successful assertions. This run does not identify a breaking point. Two follow-up runs on the rebuilt container exceeded latency thresholds. During browser testing, 230 checks passed in 241 HTTP requests. Load, ramp and spike p95 reached 1.46 s, 1.32 s and 3.05 s. With browser testing stopped, 250 checks passed in 261 HTTP requests, but load and spike p95 reached 1.77 s and 2.34 s. Neither run had failed HTTP requests. The latency target is not reliably met on this host. Long-duration soak, CPU profiling, peak memory and queue lag remain unmeasured.
+
+The [final Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the six phases with 267 requests, 256 successful checks and no failed requests. The p95 results in milliseconds were 51.14 for smoke, 138.41 for baseline, 404.99 for load, 63.68 for ramp, 564.74 for spike and 32.97 for steady reads. ClamAV was active and local browser testing was idle. The runs do not isolate the effect of the runtime update.
+
+A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor used an index-only scan of `feed` with four returned rows, four heap fetches and two shared-buffer hits. Planning took 12.378 ms and execution took 0.297 ms. This small seeded query does not measure full board latency.
+
+## Coverage and reproducibility
+
+Run `npm run coverage` after setup. The command collects Vitest V8 output for the API and shared modules, Jest coverage for native modules and Istanbul browser instrumentation through Playwright. It restores a standard browser build afterward. See the [per-module results](evidence/coverage.json). Each application module must reach 100% branch coverage to pass. The gate checks for missing application modules. Build scripts, deployment tooling, SQL, native adapters outside JavaScript and platform behavior need their own verification. This run does not establish full project coverage.
+
+Use `npm sbom --package-lock-only --sbom-format=cyclonedx` in both the root and mobile folders to generate dependency manifests. Application verification retains the two manifests in the `dependency-inventories` artifact for 14 days. Review and store them alongside an approved build. Do not include local credentials, browser traces containing sessions or private database dumps in published artifacts.

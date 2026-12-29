@@ -4,6 +4,7 @@
 !index.html
 !vite.config.ts
 !tsconfig.json
+!scripts/container.mjs
 !server/
 !shared/
 !web/

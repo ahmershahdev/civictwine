@@ -1,0 +1,86 @@
+# Verification record
+
+This record describes the local development build on Windows with Node 22.19.0, npm 10.9.3 and Docker Desktop Linux containers. It uses synthetic data. The roadmap and security plan remain acceptance requirements. The 100% branch gate failed.
+
+| Final local check | Outcome |
+| --- | --- |
+| TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
+| Vitest domain, integration and media tests | 27 passed |
+| Native Jest component and adapter tests | 5 passed |
+| Playwright desktop, narrow menu and manager flows | 18 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 27 application modules | 755 of 1,051 branches, 71.83% |
+| Lines, statements and functions | 75.54%, 74.59% and 67.05% respectively |
+
+The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after the connection recovery fix. The coverage command correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
+
+## Milestone assessment
+
+| Milestone | Implemented and exercised | Remaining evidence or scope |
+| --- | --- | --- |
+| M1 | Research, original identity, access matrix, API contracts, schema, Compose, pinned tools, seeded fixtures and CI | The application workflow runs against a clean GitHub checkout. |
+| M2 | Normalized and verified email, Argon2id, optional encrypted authenticator enrollment, one-use recovery, reset protection, session revocation, scoped roles, origin and nonce checks, throttling, audit fields and media scanning | Verify SMTP delivery and key rotation, maintain disposable and breached credential policies and extend adversarial testing. |
+| M3 | Group creation, private discovery boundaries, concurrent single-use invitation redemption, pending approval, eligibility labels, region privacy, rules and role grants | A manager verifies volunteer eligibility. Only a city or region is shared, with opt-in visibility. |
+| M4 | Posting, replies, reactions, bookmarks, following, filtering, ranking, regional discovery, authenticated photo reads, scoped chat, unread state, blocks and reconnection | Search and ranking use loaded posts. The browser retrieves earlier messages in batches of 50. A live ClamAV check accepted a clean PNG and rejected the standard antivirus test fixture. |
+| M5 | Weekly dates across a daylight-saving transition, ordered waitlists, cancellation, in-app notices, assignment races, suspension, reassignment, completion and feedback | Device push delivery is tracked separately. Each occurrence has its own waitlist. |
+| M6 | Scoped moderation, temporary and permanent suspensions, appeals, blocks, counts, role history with signature checks, exports, anonymization and right-to-left message rendering | Community administration is scoped to each group. The interface is in English and supports multilingual content. No cross-group administrator override. |
+| M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Verify device builds, deep links, offline media, reconnect, background behavior, push and performance on Android and iOS. Native supports a subset of browser features. |
+| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, signature freshness monitoring, container review, overload and recovery drills, mobile security review and control mapping remain open. |
+| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, mutation tests, long-duration mixed workloads and native end-to-end testing remain open. |
+| M10 | Local Docker build, clean CI build, wiki source, setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Release gates, reviewed dependency inventories, live wiki initialization and release tag remain open. No release or public package is published. |
+
+## Traceability
+
+| Evidence | Behaviors | Method |
+| --- | --- | --- |
+| `tests/model.test.ts` | Role capabilities, seat boundaries and invalid commands | Vitest data-driven assertions |
+| `tests/api.test.ts` | Authentication, recovery, CSRF, group privacy, invitations, approval, account export and deletion, cross-group denial, role changes, moderation, replay, feed cursors, messaging and blocking | Fastify request injection with distinct sessions and a disposable PostgreSQL database |
+| `tests/api.test.ts` | Five and ten people compete for three seats. Canceling the first promotes the fourth. Competing assignments produce exactly one winner and conflicts for the rest. | Concurrent requests from distinct fixture accounts, with the requester submitting competing choices |
+| `tests/media.test.ts` | Size, MIME type, corrupt images, clean re-encoding, threat result and unavailable scanner | Synthetic local TCP scanner stub and real sharp decoding |
+| `tests/web.spec.ts` | Desktop posting, replies, reactions, saving, RSVP, cancellation, requests, messages, privacy controls, keyboard dialog dismissal, menu navigation at 390 px, report review, invitation creation, recurring event planning, authenticator enrollment, recovery codes and right-to-left message recovery after disconnect | Playwright and axe |
+| `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
+| `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of five counts | Docker Compose PostgreSQL |
+| `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
+
+## Local checks
+
+In an isolated Compose project, stopping Redis caused a failed readiness probe and restarting it restored service. Stopping PostgreSQL initially terminated the API because the pool reported an idle connection error without a listener. With the fix, each dependency outage returned HTTP 500 from readiness. Restarting the dependency restored HTTP 200 without restarting the API. A separate API restart preserved all 12 seeded residents. The regression check stops and starts each dependency on the disposable CI runner.
+
+The [clean GitHub runner](https://github.com/ahmershahdev/civictwine/actions/runs/52561214434) installed both lockfiles, ran the application checks, exported the Android and iOS bundles, passed all three browser suites, restored the seeded database and started the Docker demo. Pull requests run the behavioral checks. A manual release run also enforces full branch coverage.
+
+The initial browser test used an exact text locator that included option text. Targeting the Topic combobox by accessible role fixed that test. A cold React Native startup also exceeded the default five-second Jest timeout. The sign-in test now allows 30 seconds for the first render. A clean Linux run timed out on the Firefox registration flow after Chromium had exercised the same seeded profiles and shared request limits. Each browser now runs against a newly migrated PostgreSQL database and a separate Redis namespace. The application limits and coverage gate remain unchanged.
+
+
+The Docker image installed root dependencies with npm ci. The standalone mobile lockfile also passed an offline npm ci dry run after removing an obsolete parent package record. The database migration ran on an empty database and the demo seeded 12 fictional accounts. The restore check matched 12 people, 50 memberships, four posts, zero RSVPs and two audit records in the initial run. A second restore matched all five counts with 20 audit records. This is a count comparison. It does not verify byte-for-byte recovery, media integrity or production recovery times.
+
+CycloneDX generation succeeded for both dependency trees with 435 platform components and 1,110 mobile components. Expo exported Hermes bundles for Android and iOS, about 1.7 MB each. The device adapters were mocked in Jest. There was no device installation, App Store signing, push delivery or battery measurement. The Windows environment has no local iOS simulator or Xcode. The Android SDK directory lacks installed build platforms and build tools. A Maestro flow is included for a configured development build.
+
+The [desktop grid](evidence/screens.webp) and [narrow browser grid](evidence/narrow.webp) show the running companion app. The browser review covered 1440, 768, 390 and 320 CSS pixels, including independent light and dark inspection. The original narrow composer truncated its prompt. The narrow prompt now fits, and mobile search is available in the menu. Automated scans exposed an inaccessible reaction count and duplicate landmark names. Keyboard testing exposed a missing return focus after Escape. All three issues were corrected. Slow runs exposed duplicate refreshes from commands and live events. The app now refreshes relevant queries and coalesces live signals. The UI suite allows up to 15 seconds for asynchronous expectations. The axe checks cover the feed and dark Settings. A follow-up regression checks 12 widths between 320 and 1440 px. At 820 px the original header shrank the avatar to 21 by 40 px and clipped the Create post label. Reserving intrinsic action width restores a 40 px circle and a single-line button. The expanded picker, selected option and arrow were visually reviewed in both themes. Screen-reader speech and physical touch targets still need human verification.
+
+The running image returned 200 for readiness, 401 for an anonymous profile request and 404 for unknown paths. Separate HTML requests supplied distinct script nonces. Both npm audits reported zero known advisories after updating the mobile test stack and overriding affected transitive versions. Gitleaks reported no leaks in a local source snapshot. These checks establish neither comprehensive security nor compliance. The Compose API starts as a non-root process. Its health endpoint checks PostgreSQL and Redis. Media tests use a deterministic TCP stub for scanner faults. In a separate Compose check, ClamAV updated its signatures after DNS retries. The API converted a synthetic 48 by 48 PNG to WebP. It returned HTTP error code 400 from the scanner stage for the harmless [EICAR test string](https://www.eicar.org/download-anti-malware-testfile/) in memory. ClamAV logged the Eicar-Test-Signature detection.
+
+Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The runtime now copies the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. Review the current image findings before a release. Manual release runs fail for any high or critical finding.
+
+## Short read workload
+
+The [local k6 run](evidence/k6.txt) made 267 HTTP requests including setup. All 256 board checks passed. The aggregate rate was 2.10 requests per second with no failed HTTP requests. Each iteration slept three seconds. Ten synthetic sessions were reused as virtual users increased. The spike therefore represents 25 readers with at most ten distinct identities. Other local verification was also running. Use this as a functional baseline only.
+
+| Scenario | Virtual users | Duration | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Smoke | 1 | 5 s | 76.71 ms | 111.94 ms | 115.08 ms |
+| Baseline | 5 | 10 s | 64.25 ms | 328.90 ms | 337.25 ms |
+| Load | 10 | 10 s | 52.00 ms | 600.58 ms | 613.45 ms |
+| Ramp | 1–15 | 15 s | 29.67 ms | 53.49 ms | 55.80 ms |
+| Spike | 25 | 6 s | 321.39 ms | 1.15 s | 1.17 s |
+| Steady | 5 | 60 s | 35.09 ms | 72.86 ms | 112.69 ms |
+
+The thresholds are p95 under 1.2 seconds per phase, fewer than 1% failed HTTP requests and more than 99% successful assertions. This run does not identify a breaking point. Two follow-up runs on the rebuilt container exceeded latency thresholds. During browser testing, 230 checks passed in 241 HTTP requests. Load, ramp and spike p95 reached 1.46 s, 1.32 s and 3.05 s. With browser testing stopped, 250 checks passed in 261 HTTP requests, but load and spike p95 reached 1.77 s and 2.34 s. Neither run had failed HTTP requests. The latency target is not reliably met on this host. Long-duration soak, CPU profiling, peak memory and queue lag remain unmeasured.
+
+The [final Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the six phases with 267 requests, 256 successful checks and no failed requests. The p95 results in milliseconds were 51.14 for smoke, 138.41 for baseline, 404.99 for load, 63.68 for ramp, 564.74 for spike and 32.97 for steady reads. ClamAV was active and local browser testing was idle. The runs do not isolate the effect of the runtime update.
+
+A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor used an index-only scan of `feed` with four returned rows, four heap fetches and two shared-buffer hits. Planning took 12.378 ms and execution took 0.297 ms. This small seeded query does not measure full board latency.
+
+## Coverage and reproducibility
+
+Run `npm run coverage` after setup. The command collects Vitest V8 output for the API and shared modules, Jest coverage for native modules and Istanbul browser instrumentation through Playwright. It restores a standard browser build afterward. See the [per-module results](evidence/coverage.json). Each application module must reach 100% branch coverage to pass. The gate checks for missing application modules. Build scripts, deployment tooling, SQL, native adapters outside JavaScript and platform behavior need their own verification. This run does not establish full project coverage.
+
+Use `npm sbom --package-lock-only --sbom-format=cyclonedx` in both the root and mobile folders to generate dependency manifests. Application verification retains the two manifests in the `dependency-inventories` artifact for 14 days. Review and store them alongside an approved build. Do not include local credentials, browser traces containing sessions or private database dumps in published artifacts.

@@ -1,11 +1,11 @@
 # Civictwine enterprise delivery roadmap
 
-All ten milestones are planned and tracked. Incrementally implement, test and verify each workstream. Dates remain open until estimated. Each milestone has one tracking issue with two detailed workstreams and explicit acceptance checks.
+The [verification report](VERIFICATION.md) records implementation progress, measured checks and release blockers. Unchecked items still require verification. Incrementally implement, test and verify each workstream. Dates remain open until estimated. Each milestone has one tracking issue with two detailed workstreams and explicit acceptance checks.
 
 ## M1 - Product research, domain architecture and delivery foundation
 
-- [ ] Define product scope, roles, journeys, original design and accessibility targets. Analyze at least three relevant design/product references and meaningful industry workflows. Document role/action matrix, logical ERD, architecture, domain invariants, security threats, data licensing and local sandbox boundaries. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
-- [ ] Establish repository conventions, pinned toolchains, modular architecture, API contracts, fixtures, Compose plan, CI and test strategy. Planned stack: React Native/TypeScript, React Native Web where useful, native modules, secure storage, SQLite/TanStack Query, Node/TypeScript API, PostgreSQL, Redis, background queues, Android/iOS.
+- [x] Define product scope, roles, journeys, original design and accessibility targets. Analyze at least three relevant design/product references and meaningful industry workflows. Document role/action matrix, logical ERD, architecture, domain invariants, security threats, data licensing and local sandbox boundaries. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
+- [x] Establish repository conventions, pinned toolchains, modular architecture, API contracts, fixtures, Compose plan, CI and test strategy. Planned stack: React Native/TypeScript, React Native Web where useful, native modules, secure storage, SQLite/TanStack Query, Node/TypeScript API, PostgreSQL, Redis, background queues, Android/iOS.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -18,29 +18,29 @@ All ten milestones are planned and tracked. Incrementally implement, test and ve
 
 ## M3 - Community, membership and identity
 
-- [ ] Neighborhood communities, membership invites, verified roles, privacy settings, profile and location granularity.
-- [ ] Community creation, discovery, membership approval, group rules, roles and permission boundaries.
+- [x] Neighborhood communities, membership invites, verified roles, privacy settings, profile and location granularity.
+- [x] Community creation, discovery, membership approval, group rules, roles and permission boundaries.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
 ## M4 - Social feed, discovery and messaging
 
-- [ ] Posts, media uploads, reactions, threads, ranking, follow and filter, discovery by approximate region.
-- [ ] Real-time scoped chat, unread state, notifications, reconnect and abuse controls, social graph/block relationships.
+- [x] Posts, media uploads, reactions, threads, ranking, follow and filter, discovery by approximate region.
+- [x] Real-time scoped chat, unread state, notifications, reconnect and abuse controls, social graph/block relationships.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
 ## M5 - Events and local support requests
 
-- [ ] Event planning, RSVP, capacity, waitlist and notifications, recurring events and volunteer tasks.
-- [ ] Local requests, volunteer offers, assignment/confirmation, status, feedback/report and conflict prevention.
+- [x] Event planning, RSVP, capacity, waitlist and notifications, recurring events and volunteer tasks.
+- [x] Local requests, volunteer offers, assignment/confirmation, status, feedback/report and conflict prevention.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
 ## M6 - Moderation and administration
 
-- [ ] Report review, content actions, temporary/permanent bans, appeals, blocklists and community administrator controls.
-- [ ] Community analytics, privacy export/delete, accessibility and multilingual text support, audit and moderation workload.
+- [x] Report review, content actions, temporary/permanent bans, appeals, blocklists and community administrator controls.
+- [x] Community analytics, privacy export/delete, accessibility and multilingual text support, audit and moderation workload.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -53,7 +53,7 @@ All ten milestones are planned and tracked. Incrementally implement, test and ve
 
 ## M8 - Design excellence, security and operational resilience
 
-- [ ] Complete purposeful mobile/web interfaces and all loading, empty, errors, offline/reconnect, accessibility, dark/light/system themes and responsive workflows. Add public-page SEO, structured data, breadcrumbs, clean URLs, gzip/Brotli, safe caching/invalidation, 404, public-only llms.txt and performance/visual reviews where relevant.
+- [ ] Complete purposeful mobile/web interfaces and all loading, empty, errors, offline/reconnect, accessibility, Light and Dark web themes, native theme support and responsive workflows. Add public-page SEO, structured data, breadcrumbs, clean URLs, gzip/Brotli, safe caching/invalidation, 404, public-only llms.txt and performance/visual reviews where relevant.
 - [ ] Verify threat model, injection, access/tenant checks, signatures and audit, replay/races, abuse controls, resource/PDoS, malicious/corrupt file quarantine and scanner failure, secret/dependency/container scans, data retention, backup/restore, observability and safe recovery. Stalking/location leakage, harassment, private groups, spam/bots, malicious uploads, doxxing, abusive reports and message auth.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.

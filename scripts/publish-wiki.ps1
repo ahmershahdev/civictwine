@@ -24,9 +24,13 @@ $mapping = [ordered]@{
     'docs/DESIGN.md' = 'Design.md'
     'docs/SECURITY-ENGINEERING.md' = 'Security.md'
     'docs/QUALITY.md' = 'Quality.md'
+    'docs/VERIFICATION.md' = 'Verification.md'
 }
 foreach ($source in $mapping.Keys) {
-    Copy-Item -LiteralPath (Join-Path $repoRoot $source) -Destination (Join-Path $wikiClone $mapping[$source])
+    $text = [IO.File]::ReadAllText((Join-Path $repoRoot $source))
+    $text = $text.Replace('](VERIFICATION.md)', '](Verification)')
+    $text = $text.Replace('](evidence/', "](https://github.com/$repoName/blob/main/docs/evidence/")
+    [IO.File]::WriteAllText((Join-Path $wikiClone $mapping[$source]), $text)
 }
 git -C $wikiClone status --short
 if (-not $Push) {
@@ -34,7 +38,7 @@ if (-not $Push) {
     return
 }
 
-git -C $wikiClone add -- Home.md _Sidebar.md Roadmap.md Architecture.md Design.md Security.md Quality.md
+git -C $wikiClone add -- Home.md _Sidebar.md Roadmap.md Architecture.md Design.md Security.md Quality.md Verification.md
 if ($LASTEXITCODE -ne 0) { throw 'Wiki staging failed.' }
 
 git -C $wikiClone diff --cached --quiet

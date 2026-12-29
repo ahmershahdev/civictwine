@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-This repository is in planning/active development. Supported release branches and versions will be listed here when a release exists.
+This repository is in active development. Use synthetic data in the isolated demo. Supported release branches and versions will be listed here when a release exists.
 
 ## Report a vulnerability
 

@@ -1,0 +1,34 @@
+Civictwine verification on 2026-12-29
+Windows, Node 22.19.0, npm 10.9.3, Docker Desktop, synthetic records
+npm run coverage
+
+Vitest   27 passed in 3 files
+Jest      5 native tests passed
+Playwright   18 passed across Chromium, Firefox and WebKit
+
+ok 1 [chromium] › tests/web.spec.ts › browse, compose, reply, save and interact with neighborhood (25.6s)
+ok 2 [chromium] › tests/web.spec.ts › header, composer and theme stay usable across breakpoints (12.7s)
+ok 3 [chromium] › tests/web.spec.ts › a missed private message is recovered once on reconnect (5.6s)
+ok 4 [chromium] › tests/web.spec.ts › a registered resident can enable an authenticator and use a recovery code (11.9s)
+ok 5 [chromium] › tests/web.spec.ts › small screens and menu (7.6s)
+ok 6 [chromium] › tests/web.spec.ts › manager reviews a report, creates an invitation and schedules an event (15.1s)
+ok 1 [firefox] › tests/web.spec.ts › browse, compose, reply, save and interact with neighborhood (57.2s)
+ok 2 [firefox] › tests/web.spec.ts › header, composer and theme stay usable across breakpoints (23.8s)
+ok 3 [firefox] › tests/web.spec.ts › a missed private message is recovered once on reconnect (14.6s)
+ok 4 [firefox] › tests/web.spec.ts › a registered resident can enable an authenticator and use a recovery code (23.7s)
+ok 5 [firefox] › tests/web.spec.ts › small screens and menu (13.5s)
+ok 6 [firefox] › tests/web.spec.ts › manager reviews a report, creates an invitation and schedules an event (23.2s)
+ok 1 [webkit] › tests/web.spec.ts › browse, compose, reply, save and interact with neighborhood (32.6s)
+ok 2 [webkit] › tests/web.spec.ts › header, composer and theme stay usable across breakpoints (17.4s)
+ok 3 [webkit] › tests/web.spec.ts › a missed private message is recovered once on reconnect (8.8s)
+ok 4 [webkit] › tests/web.spec.ts › a registered resident can enable an authenticator and use a recovery code (15.2s)
+ok 5 [webkit] › tests/web.spec.ts › small screens and menu (11.2s)
+ok 6 [webkit] › tests/web.spec.ts › manager reviews a report, creates an invitation and schedules an event (28.5s)
+
+Coverage across 27 application modules
+branches   755/1051   71.83%
+functions   289/431   67.05%
+lines   976/1292   75.54%
+statements   1057/1417   74.59%
+
+Exit status 1. Release requires 100% branch coverage in every application module.
