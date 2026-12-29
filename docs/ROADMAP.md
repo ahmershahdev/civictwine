@@ -6,6 +6,8 @@ The [verification report](VERIFICATION.md) records implementation progress, meas
 
 The owner excluded hosted deployment and physical-phone testing on December 29, 2026. M2 uses synthetic inbox codes and a local password denylist. M7 uses simulated permissions, retry and account isolation tests plus Android and iOS JavaScript exports. Real device delivery, hardware performance, operating system storage and production mail remain unverified. These exceptions do not waive independent M8 security and accessibility checks, the M9 coverage and performance gates or the M10 verification record. See the [scope and exceptions](https://github.com/ahmershahdev/civictwine#local-only-scope-and-exceptions).
 
+On December 30, 2026 the owner approved closing M8–M10 for the local demo with unfinished release work explicitly deferred. The unchecked requirements remain release blockers. No deployment, release tag or distribution package is planned for this handoff. The decision applies only to closing the local tracking items. Before release, reopen the relevant work, complete each unchecked item and pass the original exit criteria below. See the [verification record](VERIFICATION.md).
+
 ## M1 - Product research, domain architecture and delivery foundation
 
 - [x] Define product scope, roles, journeys, original design and accessibility targets. Analyze at least three relevant design/product references and meaningful industry workflows. Document role/action matrix, logical ERD, architecture, domain invariants, security threats, data licensing and local sandbox boundaries. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
