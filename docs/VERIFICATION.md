@@ -5,7 +5,7 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Final local check | Outcome |
 | --- | --- |
 | TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
-| Vitest domain, integration and media tests | 38 passed |
+| Vitest domain, integration and media tests | 39 passed |
 | Native Jest component and adapter tests | 6 passed |
 | Playwright desktop, narrow menu and manager flows | 27 passed across Chromium, Firefox and WebKit |
 | Branch coverage across 30 application modules | 870 of 1,175 branches, 74.04% |
@@ -117,7 +117,7 @@ In 14 Docker stats samples per service, the highest observed CPU and memory valu
 
 ## Targeted mutation checks
 
-Run `node scripts/mutations.mjs` from the root. All seven changes were detected by the expected assertions in isolated copies. The probes changed two role checks, two RSVP boundary comparisons, a reason length limit, strict command fields and a local hostname restriction. Other modules have no mutation score.
+Run `node scripts/mutations.mjs` from the root. The reason-length probe initially survived when appeals and suspension reasons gained separate validation. A regression test now checks both sides of the 500-character limit for reports, suspensions and appeals. All seven changes were detected by the expected assertions in isolated copies. The probes changed two role checks, two RSVP boundary comparisons, a reason length limit, strict command fields and a local hostname restriction. Other modules have no mutation score.
 
 ## Coverage and reproducibility
 

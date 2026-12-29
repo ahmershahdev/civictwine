@@ -2,7 +2,7 @@ Civictwine verification on 2026-12-30
 Windows, Node 22.19.0, npm 10.9.3, Docker Desktop, synthetic records
 Instrumented suites combined with node scripts/evidence.mjs
 
-Vitest   38 passed in 4 files
+Vitest   39 passed in 4 files
 Jest      6 native tests passed after the initial run timed out on cold startup
 Playwright   27 passed across Chromium, Firefox and WebKit
 
