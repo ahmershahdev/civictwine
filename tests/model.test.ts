@@ -1,0 +1,42 @@
+import { test, expect } from 'vitest'
+import { canHost, canReview, attendance, type Role } from '../shared/model'
+import { command } from '../shared/commands'
+test.each<[Role | null, boolean, boolean]>([
+  ['manager', true, true],
+  ['moderator', true, true],
+  ['organizer', true, false],
+  ['resident', false, false],
+  ['volunteer', false, false],
+  [null, false, false],
+])('role %s', (role, host, review) => {
+  expect(canHost(role)).toBe(host)
+  expect(canReview(role)).toBe(review)
+})
+test('RSVP positions and boundaries', () => {
+  for (let capacity = 1; capacity <= 20; capacity++) {
+    const event = {
+      id: 1,
+      title: 'Walk',
+      place: 'Cafe',
+      organizer: 1,
+      starts: '',
+      capacity,
+      art: null,
+      total: capacity,
+      position: null,
+    }
+    expect(attendance(event)).toBe('Join waitlist')
+    expect(attendance({ ...event, total: capacity - 1 })).toBe('RSVP')
+    expect(attendance({ ...event, position: capacity })).toBe('Going')
+    expect(attendance({ ...event, position: capacity + 1 })).toBe('Waitlisted')
+  }
+})
+test.each([
+  { type: 'role', id: 1, role: 'admin' },
+  { type: 'message', id: -1, body: 'test' },
+  { type: 'post', body: '  ', category: 'General' },
+  { type: 'join', admin: true },
+  { type: 'appeal', reason: 'x'.repeat(501) },
+])('rejects invalid input', (input) => {
+  expect(command.safeParse(input).success).toBe(false)
+})

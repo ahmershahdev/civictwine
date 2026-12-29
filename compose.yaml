@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_USER: civic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup}
+    ports: ["127.0.0.1:5419:5432"]
+    volumes: ["database:/var/lib/postgresql/data"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "civic"]
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: redis-server --maxmemory 96mb --maxmemory-policy noeviction
+    mem_limit: 160m
+    ports: ["127.0.0.1:6389:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 20
+  scanner:
+    image: clamav/clamav:stable@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+    profiles: [media]
+    ports: ["127.0.0.1:3310:3310"]
+    mem_limit: 3g
+    volumes: ["definitions:/var/lib/clamav"]
+  load:
+    profiles: [benchmark]
+    image: grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+    volumes: ["./tests/load.js:/work/load.js:ro"]
+    command: ["run", "--quiet", "/work/load.js"]
+    mem_limit: 256m
+  api:
+    profiles: [app]
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://civic:${POSTGRES_PASSWORD}@db/civic
+      REDIS_URL: redis://redis:6379
+      CLAM_HOST: scanner
+      BIND: 0.0.0.0
+    ports: ["127.0.0.1:4310:4310"]
+    mem_limit: 512m
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+volumes:
+  database:
+  definitions:

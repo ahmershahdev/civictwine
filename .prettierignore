@@ -1,0 +1,8 @@
+dist
+mobile/dist
+node_modules
+coverage
+test-results
+.local
+package-lock.json
+mobile/package-lock.json

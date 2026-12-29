@@ -1,48 +1,104 @@
-# Proposed architecture and logical data model
+# Civictwine architecture
 
-Mobile social community platform for neighborhood groups, events, volunteer requests, local discussion and accountable moderation.
-
-The design is initially a modular application with purposeful service boundaries. Validate at M1, document decisions, and update at M10 to represent implemented services. Local Docker Compose provides deterministic backend/data/worker environments, while native clients run on supported device/emulator build profiles if relevant.
+Civictwine runs as a modular TypeScript application. The API owns membership checks and state transitions. The browser and Expo app share TypeScript projections and action types. A private group requires an invitation. Public groups expose their name, region, rules and membership count to signed-in people, and require approval to read content.
 
 ```mermaid
-flowchart TD
-    U["React Native app and companion website/console"] --> A["TypeScript mobile domain and native adapters"]
-    A --> P["REST and real-time API (Node/TypeScript)"]
-    P --> D[Domain authorization and business invariants]
-    D --> B["PostgreSQL, Redis and device SQLite"]
-    D --> W["Job workers and sync / native integrations"]
-    W --> D
-    D --> Q[Quarantined uploads and scanned artifacts]
-    D --> O[Structured audit, metrics and traces]
-    W --> O
+flowchart LR
+    W["React and TanStack Query"] -->|cookie and same-origin JSON| API
+    M["Expo and React Native"] -->|bearer and JSON| API
+    M --> K["SecureStore session and draft queue"]
+    API["Fastify routes"] --> R["Read models and policy"]
+    API --> C["Validated commands"]
+    R --> PG[(PostgreSQL)]
+    C --> PG
+    API -->|photo in memory| AV["ClamAV and sharp"]
+    API --> RDS[(Redis)]
+    RDS -->|invalidation only| SSE["Server-sent events"]
+    SSE --> W
+    API -->|verification in non-demo mode| MAIL["SMTP"]
+    PG --> J["Notification and retention jobs"]
+    J -->|optional generic notification| E["Expo Push API"]
 ```
 
-## Logical ERD
+## Logical data model
+
+See the ordered migrations in `server/sql`. Foreign keys preserve identity references after account anonymization. Reports reference different content tables by kind and subject. The application validates those references inside a group transaction.
 
 ```mermaid
 erDiagram
-    COMMUNITY ||--o{ MEMBERSHIP : grants
-    COMMUNITY ||--o{ POST : contains
-    POST ||--o{ COMMENT : receives
-    COMMUNITY ||--o{ EVENT : hosts
-    EVENT ||--o{ RSVP : tracks
-    COMMUNITY ||--o{ HELP_REQUEST : raises
-    POST ||--o{ REPORT : receives
+    people ||--o{ sessions : authenticates
+    people ||--o{ members : joins
+    communities ||--o{ members : admits
+    communities ||--o{ invitations : issues
+    communities ||--o{ posts : hosts
+    people ||--o{ posts : writes
+    posts ||--o| images : attaches
+    posts ||--o{ replies : receives
+    posts ||--o{ reactions : receives
+    people ||--o{ replies : writes
+    people ||--o{ reactions : adds
+    people ||--o{ relationships : initiates
+    people ||--o{ relationships : receives
+    communities ||--o{ messages : scopes
+    people ||--o{ messages : sends
+    people ||--o{ messages : receives
+    communities ||--o{ events : schedules
+    people ||--o{ events : organizes
+    events ||--o{ rsvps : queues
+    people ||--o{ rsvps : submits
+    communities ||--o{ requests : contains
+    people ||--o{ requests : makes
+    people o|--o{ requests : fulfills
+    requests ||--o{ offers : receives
+    people ||--o{ offers : makes
+    communities ||--o{ reports : reviews
+    people ||--o{ reports : files
+    people ||--o{ notices : receives
+    communities ||--o{ notices : scopes
+    people ||--o{ receipts : owns
 ```
 
-## Planned technology
+## Access matrix
 
-| Layer | Approach |
-|---|---|
-| Stack | React Native/TypeScript, React Native Web where useful, native modules, secure storage, SQLite/TanStack Query, Node/TypeScript API, PostgreSQL, Redis, background queues, Android/iOS |
-| Domain specialization | Push, camera, approximate location, offline drafts, secure storage. |
-| Quality | Jest and React Native Testing Library, Detox or Maestro native E2E, backend TypeScript coverage, Playwright for companion web pages/console, k6, Docker Compose |
-| Operations | Docker Compose, GitHub Actions, local seeded environments, health checks and observability |
+| Role | Access within a community | Limits |
+| --- | --- | --- |
+| Resident | Read and publish posts, attach photos, reply, react, save, follow, block, report, message, RSVP, offer and request help | Members only. Only the request owner selects a volunteer. Only the assignee can complete the task. |
+| Verified volunteer | Resident actions and a verified role label | A manager assigns the role. No extra access to addresses. |
+| Organizer | Resident actions and creation of events and weekly series | Capacity applies independently to each occurrence. |
+| Moderator | Organizer actions, invitations, admission, content review, temporary suspensions, restorations and moderation history | Cannot act on managers, peers or themselves. |
+| Group manager | Moderator actions plus rules, promotions, role grants and permanent suspensions | Cannot demote a manager. Assign a successor before deleting an account. |
+| Platform administrator | An account flag exists in the schema | No automatic cross-group access. Platform-wide administration is unfinished. |
 
-## Design and ownership
+Suspended members can see their reason and submit an appeal. Pending applicants cannot read the board. Blocking hides both sides of ordinary social reads and prevents direct interaction. Moderators see reported content for their group, including the specific reported message.
 
-- Separate presentation, domain behavior, application services, adapter/repository contracts, persistence and controlled workers. Choose data modeling, validation and transactions based on integrity requirements. Avoid unnecessary microservices and dependencies.
-- Keep authoritative state in authorized application services, with scoped identifiers and ownership. Document job isolation, APIs, event schemas, signatures, replay, retry and concurrency. Mobile clients use versioned local state and reconnect reconciliation, while backend services validate permissions/invariants.
-- Maintain API schema, migration/seed, integration simulator, model/data licensing where relevant, accessibility and documentation. No hardcoded credentials, sensitive sample records or real payment/medical/financial actions in demo environments.
-- Define roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator. Establish an access matrix and data/field restrictions, audit history and deletion/retention behavior before implementing modules.
-- In M1 pin toolchains and dependency versions, establish local run/test commands and meaningful ADRs. In M10 update diagrams and include final screenshots and verified build/test evidence.
+## Decisions and invariants
+
+1. **Keep commands transactional.** A group row lock serializes changes within a group. This favors straightforward enforcement at neighborhood scale. Hot groups may require finer locks and instrumentation. A unique per-person operation UUID and payload digest prevent duplicate commands. Replaying an invitation cannot recover its original secret. Create a new code if delivery fails.
+2. **Use ordered rows for RSVPs.** Admission is the first N remaining rows by sequence number, where N is capacity. Cancellation promotes the next row. A request has a single assignee. An owner can choose only a person who has offered and remains eligible.
+3. **Separate private reads from invalidation.** The browser receives group refresh signals over SSE. Redis carries group IDs. The client fetches an authorized snapshot after a signal and periodically reconciles. Native chat polls while active. Message history is limited to 200 recent messages. Durable, paged chat recovery remains open.
+4. **Minimize device storage.** The native client stores a session token and at most five small pending text posts per account in SecureStore. Successful posts leave the queue in order. Other changes need a live connection. The board stays in memory. No local SQLite database is needed for this bounded queue.
+5. **Fail closed for media.** Only an active member may submit a photo. Bytes stay in memory during the scanner check. A clean result must pass image decoding and WebP conversion before PostgreSQL storage. Private image reads require current membership and an unblocked author. The scanner and decoder still need production isolation and quota testing.
+6. **Keep delivery asynchronous.** Notifications enter the notices table alongside changes. A job claims up to 20 due rows using row locks, retries up to five times and sends a generic push when enabled. Delivery can repeat after a crash. Receipt tracking and dead-letter operations remain open.
+
+## API conventions
+
+The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests require an exact origin, JSON and the `X-Civic: 1` header. The native client omits cookies, supplies `X-Client: native` without Origin and uses a bearer token. All paths below are under `/api`. Errors return an error string and request ID.
+
+| Method and resource | Purpose |
+| --- | --- |
+| GET config, POST demo | Discover isolated fixture profiles and start a demo session. The demo entry point is disabled outside demo mode. |
+| POST challenge, verify, logout | Begin registration, sign-in or reset, exchange a single-use email code, revoke the current session |
+| GET home | Signed-in profile, blocked accounts and visible communities |
+| POST groups, redeem, profile, device | Create a group, redeem an invitation, edit a profile or register a device token |
+| GET export, POST delete | Export account records as JSON or anonymize the account with explicit confirmation |
+| GET :group/board, :group/feed?before=ID | Load a member snapshot or 20 older posts by descending identifier |
+| GET :group/review, :group/image/:post, :group/updates | Read moderation data, an authorized image or refresh signals |
+| POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
+
+For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
+
+## Operations
+
+The API process also runs the job timers. PostgreSQL stores durable records, signed audit fields and migration checksums. Redis holds short-lived verification challenges, request counters and invalidation channels. Keep each environment separate. Apply additive migrations before starting clients. Back up before schema changes and restore to a new database to validate a rollback. Never edit an applied migration.
+
+The local setup shares the database owner role and has no TLS between services. A production deployment needs separate database principals, encrypted connections, managed secrets, tested key rotation, centrally monitored logs and a reviewed retention schedule.

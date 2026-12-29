@@ -1,0 +1,53 @@
+import { z } from 'zod'
+import { categories } from './model'
+export const id = z.int().positive().max(2147483647)
+export const line = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => !value.includes('\0'))
+const body = line(2000),
+  title = line(100),
+  reason = line(500)
+const action = <T extends string, S extends z.ZodRawShape>(type: T, fields: S) =>
+  z.strictObject({ type: z.literal(type), ...fields })
+export const command = z.discriminatedUnion('type', [
+  action('post', { body, category: z.enum(categories), image: z.string().max(2800000).optional() }),
+  action('react', { id, kind: z.enum(['save', 'like']), active: z.boolean() }),
+  action('reply', { id, body }),
+  action('remove', { id }),
+  action('message', { id, body }),
+  action('read', { id }),
+  action('seen', {}),
+  action('relationship', { id, kind: z.enum(['follow', 'block', 'clear']) }),
+  action('event', {
+    title,
+    place: line(120),
+    starts: z.iso.datetime(),
+    capacity: z.int().min(1).max(10000),
+    weeks: z.int().min(1).max(12),
+  }),
+  action('rsvp', { id, going: z.boolean() }),
+  action('request', { title, body }),
+  action('offer', { id }),
+  action('assign', { id, person: id }),
+  action('complete', { id }),
+  action('feedback', { id, body: line(500) }),
+  action('report', { id, kind: z.enum(['message', 'post', 'reply', 'request']), reason }),
+  action('resolve', { id, remove: z.boolean() }),
+  action('role', {
+    id,
+    role: z.enum(['moderator', 'resident', 'organizer', 'volunteer', 'manager']),
+  }),
+  action('ban', { id, reason, days: z.int().min(0).max(365) }),
+  action('appeal', { reason }),
+  action('restore', { id }),
+  action('join', {}),
+  action('invite', {}),
+  action('approve', { id }),
+  action('reject', { id }),
+  action('rules', { body }),
+])
+export type Command = z.infer<typeof command>
