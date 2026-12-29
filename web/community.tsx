@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Authenticator } from './authenticator'
 import { LockKeyhole, UsersRound } from 'lucide-react'
 import { Select, api, Dialog, Form, type View } from './common'
 export function Explore({ v }: { v: View }) {
@@ -161,6 +162,7 @@ export function Settings({ v }: { v: View }) {
           </Select>
         </label>
       </section>
+      {!me.fixture && <Authenticator v={v} />}
       {!!blocked.length && (
         <section className="panel pad stack">
           <h2>Blocked neighbors</h2>

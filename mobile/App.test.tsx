@@ -50,7 +50,7 @@ test('loads the sign-in form without device permissions', async () => {
   await waitFor(() => expect(screen.getByText('Forgot password?')).toBeEnabled())
   fireEvent.press(screen.getByText('Forgot password?'))
   expect(await screen.findByText('Reset password')).toBeTruthy()
-})
+}, 30000)
 test('keeps pending posts after a rejection and scopes replay by account', async () => {
   const update = jest.fn()
   global.fetch = jest

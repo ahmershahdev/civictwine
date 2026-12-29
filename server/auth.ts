@@ -3,6 +3,8 @@ import { hash, verify } from '@node-rs/argon2'
 import { createTransport } from 'nodemailer'
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
+import { confirmFactor } from './factors'
+import { cookie, name, session } from './session'
 import { line, id } from '../shared/commands'
 import {
   prefix,
@@ -11,7 +13,7 @@ import {
   digest,
   pool,
   redis,
-  secure,
+  type DB,
   sign,
   token,
   transaction,
@@ -20,28 +22,14 @@ import {
 
 const options = { memoryCost: 19456, timeCost: 2, parallelism: 1 }
 const fake = hash(token(), options)
-const name = secure ? '__Host-civic' : 'civic'
-const cookie = { httpOnly: true, secure, sameSite: 'strict' as const, path: '/' }
-export const session = (req: FastifyRequest) =>
-  digest(req.headers.authorization?.replace(/^Bearer /, '') ?? req.cookies[name] ?? '')
-export async function identify(req: FastifyRequest) {
-  const person = (
-    await pool.query('select person from sessions where hash=$1 and expires>now()', [session(req)])
-  ).rows[0]?.person
-  check(person, 401, 'Sign in to continue.')
-  return person as number
-}
-async function grant(user: number, req: FastifyRequest, reply: FastifyReply, version?: string) {
+async function grant(
+  authorize: (db: DB) => Promise<number>,
+  req: FastifyRequest,
+  reply: FastifyReply,
+) {
   const raw = token()
   await transaction(async (db) => {
-    const person = (
-      await db.query('select password from people where id=$1 and not deleted for update', [user])
-    ).rows[0]
-    check(
-      person && (!version || digest(person.password) === version),
-      400,
-      'Request a new sign-in code.',
-    )
+    const user = await authorize(db)
     await db.query('delete from sessions where hash=$1', [session(req)])
     await db.query(
       "insert into sessions(hash,person,expires) values($1,$2,now()+interval '7 days')",
@@ -85,14 +73,21 @@ export function auth(app: FastifyInstance) {
   if (demo)
     app.post('/api/demo', async (req, reply) => {
       const person = z.strictObject({ id }).parse(req.body)
-      check(
-        (
-          await pool.query('select id from people where id=$1 and fixture and not deleted', [
-            person.id,
-          ])
-        ).rowCount,
+      return grant(
+        async (db) => {
+          check(
+            (
+              await db.query(
+                'select id from people where id=$1 and fixture and not deleted for update',
+                [person.id],
+              )
+            ).rowCount,
+          )
+          return person.id
+        },
+        req,
+        reply,
       )
-      return grant(person.id, req, reply)
     })
   app.post(
     '/api/challenge',
@@ -182,8 +177,12 @@ export function auth(app: FastifyInstance) {
     '/api/verify',
     { config: { rateLimit: { max: 15, timeWindow: 60000 } } },
     async (req, reply) => {
-      const { challenge, code } = z
-        .strictObject({ challenge: z.string().length(43), code: z.string().regex(/^\d{8}$/) })
+      const { challenge, code, factor } = z
+        .strictObject({
+          challenge: z.string().length(43),
+          factor: z.string().trim().max(24).optional(),
+          code: z.string().regex(/^\d{8}$/),
+        })
         .parse(req.body)
       const raw = await redis.getdel(prefix + 'auth:' + challenge)
       const error = 'Code expired or incorrect. Request a new code.'
@@ -194,31 +193,35 @@ export function auth(app: FastifyInstance) {
         400,
         error,
       )
-      const user = await transaction(async (db) => {
-        if (data.mode === 'register')
-          return (
+      return grant(
+        async (db) => {
+          if (data.mode === 'register')
+            return (
+              await db.query(
+                'insert into people(name,email,password) values($1,$2,$3) returning id',
+                [data.name, data.email, data.passwordHash],
+              )
+            ).rows[0].id
+          const account = (
             await db.query(
-              'insert into people(name,email,password) values($1,$2,$3) returning id',
-              [data.name, data.email, data.passwordHash],
+              'select password,authenticator,last_step,recovery from people where email=$1 and id=$2 for update',
+              [data.email, data.user],
             )
-          ).rows[0].id
-        const account = (
-          await db.query('select password from people where email=$1 and id=$2 for update', [
-            data.email,
-            data.user,
-          ])
-        ).rows[0]
-        check(account && digest(account.password) === data.version, 400, error)
-        if (data.mode === 'reset') {
-          await db.query('update people set password=$1 where id=$2', [
-            data.passwordHash,
-            data.user,
-          ])
-          await db.query('delete from sessions where person=$1', [data.user])
-        }
-        return data.user
-      })
-      return grant(user, req, reply, data.passwordHash ? digest(data.passwordHash) : data.version)
+          ).rows[0]
+          check(account && digest(account.password) === data.version, 400, error)
+          await confirmFactor(db, data.user, account, factor)
+          if (data.mode === 'reset') {
+            await db.query('update people set password=$1 where id=$2', [
+              data.passwordHash,
+              data.user,
+            ])
+            await db.query('delete from sessions where person=$1', [data.user])
+          }
+          return data.user
+        },
+        req,
+        reply,
+      )
     },
   )
   app.post('/api/logout', async (req, reply) => {

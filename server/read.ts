@@ -5,7 +5,7 @@ export async function home(db: DB, user: number): Promise<Home> {
   const {
     rows: [me],
   } = await db.query(
-    'select id,name,avatar,region,visible,email,admin from people where id=$1 and not deleted',
+    'select id,name,avatar,region,visible,email,admin,fixture,authenticator is not null as mfa from people where id=$1 and not deleted',
     [user],
   )
   check(me, 401, 'Sign in again.')
