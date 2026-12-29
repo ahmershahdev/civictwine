@@ -50,7 +50,10 @@ async function manage(
     return
   }
   const target = (
-    await db.query('select role,pending from members where community=$1 and person=$2', [g, a.id])
+    await db.query(
+      'select role,pending,until_at>now() suspended from members where community=$1 and person=$2 for update',
+      [g, a.id],
+    )
   ).rows[0]
   check(
     target &&
@@ -72,6 +75,7 @@ async function manage(
   check(!target.pending)
   if (a.type === 'role') {
     check(role === 'manager')
+    check(!target.suspended, 409, 'Restore membership before assigning a role.')
     await db.query('update members set role=$3 where community=$1 and person=$2', [...pair, a.role])
   } else if (a.type === 'ban') {
     check(role === 'manager' || a.days > 0)
@@ -79,10 +83,31 @@ async function manage(
       `update members set reason=$3,appeal=null,until_at=case when $4::int=0 then 'infinity'::timestamptz else now()+$4::int*interval '1 day' end where community=$1 and person=$2`,
       [...pair, a.reason, a.days],
     )
+    const promoted = await db.query(
+      `with queue as (
+        select event,person,capacity,row_number() over(partition by event order by position) n
+        from rsvps join events on id=event where community=$1 and starts>now()
+      ) select person from queue q where n=capacity+1 and exists (
+        select 1 from queue r where r.event=q.event and r.person=$2 and r.n<=r.capacity
+      )`,
+      pair,
+    )
+    for (const row of promoted.rows)
+      await notify(db, g, row.person, 'A spot opened up. Your RSVP is confirmed.')
     await db.query(
       'delete from rsvps using events where event=id and community=$1 and person=$2',
       pair,
     )
+    await db.query(
+      'delete from offers using requests where request=id and community=$1 and person=$2',
+      pair,
+    )
+    const released = await db.query(
+      'update requests set assignee=null where community=$1 and assignee=$2 and not done and not removed returning author',
+      pair,
+    )
+    for (const row of released.rows)
+      await notify(db, g, row.author, 'Your request is open for offers again.')
   } else
     await db.query(
       'update members set until_at=null,reason=null,appeal=null where community=$1 and person=$2',
@@ -251,7 +276,8 @@ export async function execute(
       return { replayed: true }
     }
     const result = await apply(db, user, group, action, image)
-    await audit(db, user, group, action.type, request, 'id' in action ? action.id : undefined)
+    const description = action.type === 'role' ? 'role:' + action.role : action.type
+    await audit(db, user, group, description, request, 'id' in action ? action.id : undefined)
     return result ?? { ok: true }
   })
 }
