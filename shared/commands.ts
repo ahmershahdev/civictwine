@@ -26,6 +26,7 @@ export const command = z.discriminatedUnion('type', [
     title,
     place: line(120),
     starts: z.iso.datetime(),
+    timeZone: line(64).optional(),
     capacity: z.int().min(1).max(10000),
     weeks: z.int().min(1).max(12),
   }),
