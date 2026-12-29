@@ -1,0 +1,56 @@
+█ THRESHOLDS
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{scenario:baseline}
+    ✓ 'p(95)<1200' p(95)=135.83ms
+
+    http_req_duration{scenario:load}
+    ✓ 'p(95)<1200' p(95)=204.66ms
+
+    http_req_duration{scenario:ramp}
+    ✓ 'p(95)<1200' p(95)=52ms
+
+    http_req_duration{scenario:smoke}
+    ✓ 'p(95)<1200' p(95)=29.11ms
+
+    http_req_duration{scenario:spike}
+    ✓ 'p(95)<1200' p(95)=506.94ms
+
+    http_req_duration{scenario:steady}
+    ✓ 'p(95)<1200' p(95)=297.82ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 256     1.9824/s
+    checks_succeeded...: 100.00% 256 out of 256
+    checks_failed......: 0.00%   0 out of 256
+
+    ✓ read authorized group
+
+    HTTP
+    http_req_duration..............: avg=128.61ms med=67.82ms p(95)=443.93ms p(99)=514.05ms max=563.58ms
+      { expected_response:true }...: avg=128.61ms med=67.82ms p(95)=443.93ms p(99)=514.05ms max=563.58ms
+      { scenario:baseline }........: avg=73.88ms  med=67.76ms p(95)=135.83ms p(99)=136.55ms max=136.73ms
+      { scenario:load }............: avg=78.15ms  med=62.18ms p(95)=204.66ms p(99)=207.63ms max=209.24ms
+      { scenario:ramp }............: avg=26.23ms  med=20.41ms p(95)=52ms     p(99)=55.85ms  max=58.13ms
+      { scenario:smoke }...........: avg=25.29ms  med=25.29ms p(95)=29.11ms  p(99)=29.45ms  max=29.54ms
+      { scenario:spike }...........: avg=356.58ms med=391.4ms p(95)=506.94ms p(99)=563.46ms max=563.58ms
+      { scenario:steady }..........: avg=105.78ms med=78.51ms p(95)=297.82ms p(99)=475.86ms max=514.79ms
+    http_req_failed................: 0.00%  0 out of 267
+    http_reqs......................: 267    2.067581/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.14s    med=3.07s   p(95)=3.47s    p(99)=3.52s    max=3.56s
+    iterations.....................: 254    1.966912/s
+    vus............................: 2      min=0        max=25
+    vus_max........................: 25     min=25       max=25
+
+    NETWORK
+    data_received..................: 1.1 MB 8.4 kB/s
+    data_sent......................: 38 kB  295 B/s
