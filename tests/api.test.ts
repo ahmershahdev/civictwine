@@ -26,6 +26,7 @@ async function call(
   const r = await app.inject({
     method: payload ? 'POST' : 'GET',
     url: '/api/' + path,
+    remoteAddress: '192.0.2.' + (user + 1),
     headers: { ...headers, cookie: sessions[user] ?? '', 'idempotency-key': operation },
     payload,
   })
@@ -184,6 +185,13 @@ test('idempotent posting and stable pagination while new posts arrive', async ()
 test('a scanned photo is restricted to readers who can still see its post', async () => {
   const image =
     'data:image/webp;base64,' + (await readFile('public/neighbor1.webp')).toString('base64')
+  const refused = await act(
+    2,
+    { type: 'post', category: 'General', body: 'Share your phone number', image },
+    400,
+  )
+  expect(refused.json().error).toContain('remove the photo')
+  expect((await board(2)).pending).toHaveLength(0)
   await act(2, { type: 'post', category: 'General', body: 'Today at the park', image })
   const post = (await board(6)).posts[0]
   expect(post.image).toBe(true)
@@ -582,4 +590,164 @@ test('local password screening covers both signup and recovery', async () => {
     expect(response.statusCode).toBe(400)
     expect(response.json().error).toContain('common passwords')
   }
+})
+
+const shortPost = {
+  type: 'post',
+  category: 'General',
+  body: 'Garden map https://bit.ly/neighborhood',
+} as const
+const reviewQueue = async (u: number) => (await call(u, '2/review')).json<Review>()
+const inGroup = async (u: number) => (await call(u, '2/board')).json<Board>()
+
+test('a hold is private, idempotent and can only be released once by an independent reviewer', async () => {
+  const op = randomUUID()
+  const id = (await act(6, shortPost, 200, 2, op)).json().held
+  expect(id).toBeGreaterThan(0)
+  expect((await act(6, shortPost, 200, 2, op)).json().replayed).toBe(true)
+  expect((await inGroup(6)).pending).toMatchObject([
+    { id, author: 6, reason: 'Shortened link', submission: shortPost },
+  ])
+  expect((await call(6, 'export')).json().pending).toMatchObject([
+    { community: 2, submission: shortPost },
+  ])
+  expect(JSON.stringify(await inGroup(8))).not.toContain(shortPost.body)
+  expect((await board(6)).pending).toEqual([])
+  expect((await reviewQueue(5)).held).toMatchObject([{ id, author: 6 }])
+  const payload = { type: 'decide', publish: true, id } as const
+  await act(6, payload, 403, 2)
+  await act(8, payload, 403, 2)
+  await act(3, payload, 409)
+  await act(5, { type: 'withdraw', id }, 409, 2)
+  const attempts = await Promise.all(
+    [3, 5].map((user) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/2/actions',
+        headers: { ...headers, cookie: sessions[user], 'idempotency-key': randomUUID() },
+        payload,
+      }),
+    ),
+  )
+  expect(attempts.map((r) => r.statusCode).sort()).toEqual([200, 409])
+  expect((await inGroup(8)).posts.filter((p) => p.body === shortPost.body)).toMatchObject([
+    { author: 6 },
+  ])
+  expect((await inGroup(6)).pending).toEqual([])
+  expect((await reviewQueue(5)).audit[0]).toMatchObject({
+    target: id,
+    action: 'publish',
+    verified: true,
+  })
+})
+test('moderators cannot review their own work and declines must explain why', async () => {
+  const id = (
+    await act(
+      5,
+      { type: 'request', title: 'Please send gift cards', body: 'At the market' },
+      200,
+      2,
+    )
+  ).json().held
+  expect((await reviewQueue(5)).held).toEqual([])
+  expect((await reviewQueue(3)).held).toMatchObject([{ id, reason: 'Unusual payment request' }])
+  await act(5, { type: 'decide', id, publish: true }, 403, 2)
+  await act(3, { type: 'decide', id, publish: false }, 400, 2)
+  await act(
+    3,
+    { type: 'decide', id, publish: false, reason: 'Use the official collection point.' },
+    200,
+    2,
+  )
+  const state = await inGroup(5)
+  expect(state.notices.some((n) => n.body.includes('official collection point'))).toBe(true)
+  expect(state.pending).toEqual([])
+  expect(state.requests.some((r) => r.title.includes('gift cards'))).toBe(false)
+})
+test('a withheld reply still requires a visible parent and active author when released', async () => {
+  const body = 'New location for the meeting'
+  await act(6, { ...shortPost, body }, 200, 2)
+  const post = (await inGroup(6)).posts.find((p) => p.body === body)!
+  const id = (
+    await act(8, { type: 'reply', id: post.id, body: 'Share your phone number' }, 200, 2)
+  ).json().held
+  const publish = { type: 'decide', id, publish: true } as const
+  await act(5, { type: 'ban', id: 8, days: 1, reason: 'Temporary restriction' }, 200, 2)
+  await act(3, publish, 403, 2)
+  await act(5, { type: 'restore', id: 8 }, 200, 2)
+  await act(6, { type: 'remove', id: post.id }, 200, 2)
+  await act(3, publish, 404, 2)
+  await act(8, { type: 'withdraw', id }, 200, 2)
+  await act(3, publish, 409, 2)
+})
+test('private messages never reach the queue and expired submissions cannot be published', async () => {
+  const body = 'Send me your home address'
+  await act(10, { type: 'message', body, id: 6 }, 400, 2)
+  expect((await inGroup(10)).messages.some((m) => m.body === body)).toBe(false)
+  expect((await reviewQueue(3)).held).toEqual([])
+  const id = (await act(10, { ...shortPost, body }, 200, 2)).json().held
+  await pool.query("update held_submissions set created=now()-interval '7 days' where id=$1", [id])
+  expect((await reviewQueue(3)).held).toEqual([])
+  expect((await inGroup(10)).pending).toEqual([])
+  await act(3, { type: 'decide', id, publish: true }, 409, 2)
+})
+test('outstanding holds are capped across groups, including replies', async () => {
+  await act(9, { ...shortPost, body: 'Testing discussion limits' }, 200, 2)
+  for (let i = 0; i < 6; i++) {
+    const g = (i % 2) + 1
+    const id = (await call(9, g + '/board')).json<Board>().posts[0].id
+    await act(
+      9,
+      { type: 'reply', id, body: 'Please send bitcoin for item ' + i },
+      i === 5 ? 429 : 200,
+      g,
+    )
+  }
+  expect((await call(9, 'export')).json().pending).toHaveLength(5)
+})
+
+test('publication of a held reply preserves attribution and a self-reply does not notify twice', async () => {
+  const post = (await board(10)).posts[0]
+  const body = 'Could you share your home address for pickup?'
+  const { held: id } = (await act(10, { type: 'reply', id: post.id, body })).json()
+  await act(3, { type: 'decide', id, publish: true })
+  const after = (await board(10)).posts.find((p) => p.id === post.id)!
+  expect(after.replies).toContainEqual(expect.objectContaining({ author: 10, body }))
+  await act(10, { ...shortPost, body: 'Bicycle workshop on Friday' })
+  const self = (await board(10)).posts[0]
+  const notices = (await board(10)).notices.length
+  await act(10, { type: 'reply', id: self.id, body: 'Doors open at noon' })
+  expect((await board(10)).notices).toHaveLength(notices)
+})
+
+test('approved help is attributed to the author and repeated offers send just one notice', async () => {
+  const title = 'Collecting supplies'
+  const { held: id } = (
+    await act(6, { type: 'request', title, body: 'Please buy gift cards at the store' })
+  ).json()
+  await act(5, { type: 'decide', id, publish: true })
+  const state = await board(6)
+  const request = state.requests.find((t) => t.title === title)!
+  expect(request.author).toBe(6)
+  for (let i = 0; i < 2; i++) await act(8, { type: 'offer', id: request.id })
+  expect((await board(6)).notices).toHaveLength(state.notices.length + 1)
+})
+test('repeated attendance, cancel without a waitlist and removing a bookmark are idempotent', async () => {
+  const { id } = (await board(9)).events.find((e) => !e.position && e.total < e.capacity)!
+  const before = (await board(9)).notices.length
+  for (const going of [true, true, false, false]) await act(9, { type: 'rsvp', id, going })
+  const state = await board(9)
+  expect(state.notices).toHaveLength(before + 1)
+  const post = state.posts[0]
+  for (const active of [true, false, false])
+    await act(9, { type: 'react', kind: 'save', id: post.id, active })
+  expect((await board(9)).posts[0].saved).toBe(false)
+})
+test('blocking a follower clears their follow even after unblocking', async () => {
+  await act(10, { type: 'relationship', kind: 'follow', id: 8 })
+  await act(8, { type: 'relationship', kind: 'block', id: 10 })
+  await act(8, { type: 'relationship', kind: 'clear', id: 10 })
+  expect(
+    (await pool.query('select 1 from relationships where actor=10 and other=8')).rowCount,
+  ).toBe(0)
 })
