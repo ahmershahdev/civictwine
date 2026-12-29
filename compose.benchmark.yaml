@@ -12,5 +12,7 @@ services:
       default:
         aliases: [benchmark-api]
   load:
-    volumes: ["./tests/mixed.js:/work/mixed.js:ro"]
+    volumes:
+      - "./tests/mixed.js:/work/mixed.js:ro"
+      - "./tests/roles.js:/work/roles.js:ro"
     command: ["run", "--quiet", "/work/mixed.js"]

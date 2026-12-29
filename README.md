@@ -4,7 +4,7 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 87 passing tests and 78.4% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 105 passing tests and 83.99% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
@@ -17,9 +17,17 @@ Civictwine includes a browser website and an Expo app for Android and iOS. Use t
 | Owner-approved exception | What can be verified locally | What remains unverified |
 | --- | --- | --- |
 | No deployment | Loopback Docker demo, browser workflows, seed and restore, local verification codes, dependency inventories and CI | Public hosting, production mail delivery, public indexing, signed distribution and a live release |
-| No connected phone | Expo JavaScript exports, Jest component tests, simulated permissions, link handling, offline queue replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
+| No connected phone | Android 15 emulator smoke test with Expo Go, JavaScript exports, Jest tests, simulated permissions, link handling, offline replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
 
 The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
+
+## Switching groups and finding neighbors
+
+Open the group name to see joined groups, the current selection and **Browse groups**. Use the profile picture to open settings, saved posts or sign out. On a keyboard, use the arrow keys, Home, End and Escape. Each active account gets a short, randomly assigned handle such as `@mintfox37`. Search by display name or handle in **Neighbors**. Your handle stays the same when you change your display name. It is visible to other members who can see you and can link your identity across shared groups. Sign in with your email.
+
+## Withdrawing an offer
+
+On **Help board** or the native **Help** tab, select **Withdraw offer** and confirm. The requester receives a notice and you can offer again later. Once someone is assigned, withdrawal closes. If you’re the assigned volunteer and can’t make it, message the requester. New offers are limited to six per account in ten minutes to reduce notification spam.
 
 ## Moderation and spam protection
 
@@ -43,6 +51,7 @@ The API enforces rolling limits per account across groups, devices and conversat
 | --- | --- |
 | Photo upload attempts, including damaged files | 3 per 10 minutes |
 | Direct messages | 3 per minute |
+| New help offers | 6 per 10 minutes |
 | Replies | 6 per minute |
 | Posts, help requests and event submissions | 4 per 10 minutes for each type |
 | Reports | 5 per 10 minutes |

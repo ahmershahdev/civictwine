@@ -4,7 +4,7 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 87 passing tests and 78.4% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 105 passing tests and 83.99% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
@@ -17,9 +17,17 @@ Civictwine includes a browser website and an Expo app for Android and iOS. Use t
 | Owner-approved exception | What can be verified locally | What remains unverified |
 | --- | --- | --- |
 | No deployment | Loopback Docker demo, browser workflows, seed and restore, local verification codes, dependency inventories and CI | Public hosting, production mail delivery, public indexing, signed distribution and a live release |
-| No connected phone | Expo JavaScript exports, Jest component tests, simulated permissions, link handling, offline queue replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
+| No connected phone | Android 15 emulator smoke test with Expo Go, JavaScript exports, Jest tests, simulated permissions, link handling, offline replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
 
 The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
+
+## Switching groups and finding neighbors
+
+Open the group name to see joined groups, the current selection and **Browse groups**. Use the profile picture to open settings, saved posts or sign out. On a keyboard, use the arrow keys, Home, End and Escape. Each active account gets a short, randomly assigned handle such as `@mintfox37`. Search by display name or handle in **Neighbors**. Your handle stays the same when you change your display name. It is visible to other members who can see you and can link your identity across shared groups. Sign in with your email.
+
+## Withdrawing an offer
+
+On **Help board** or the native **Help** tab, select **Withdraw offer** and confirm. The requester receives a notice and you can offer again later. Once someone is assigned, withdrawal closes. If you’re the assigned volunteer and can’t make it, message the requester. New offers are limited to six per account in ten minutes to reduce notification spam.
 
 ## Moderation and spam protection
 
@@ -43,6 +51,7 @@ The API enforces rolling limits per account across groups, devices and conversat
 | --- | --- |
 | Photo upload attempts, including damaged files | 3 per 10 minutes |
 | Direct messages | 3 per minute |
+| New help offers | 6 per 10 minutes |
 | Replies | 6 per minute |
 | Posts, help requests and event submissions | 4 per 10 minutes for each type |
 | Reports | 5 per 10 minutes |
@@ -238,6 +247,12 @@ The browser uses a seven-day HttpOnly, SameSite Strict cookie. Mutation requests
 | POST :group/actions | Execute a strict command from `shared/commands.ts` with a UUID in `Idempotency-Key` |
 
 For example, an authenticated member can reserve a seat by sending `{"type":"rsvp","id":1,"going":true}` to their group actions endpoint. Read the board after a successful write to determine confirmed or waitlisted status.
+
+## Member handles and offers
+
+Apply `005_usernames.sql` before the API upgrade. The migration backfills active accounts and generates a handle on registration. A transaction-scoped lock avoids competing for a candidate. The unique index enforces uniqueness and the active-account check prevents missing values. The allocator widens its numeric suffix after collisions and fails after 24 attempts. The handle is a display identifier, never an authentication credential. Profile changes cannot set it. Account deletion clears it. A previously used handle may eventually be reassigned.
+
+Members can send `{"type":"withdrawOffer","id":12}` with the request ID to their group actions endpoint. The API takes the volunteer identity from the authenticated session. Assignment and withdrawal lock the same request. Only a pending offer can be withdrawn. Stale operations return HTTP 409 and a replay of an earlier operation cannot remove a later offer.
 
 ## Private review
 
@@ -520,13 +535,13 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Final local check | Outcome |
 | --- | --- |
 | TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
-| Vitest domain, integration and media tests | 51 passed |
-| Native Jest component and adapter tests | 6 passed |
-| Playwright desktop, narrow menu and manager flows | 30 passed across Chromium, Firefox and WebKit |
-| Branch coverage across 32 application modules | 991 of 1,264 branches, 78.4% |
-| Lines, statements and functions | 83.48%, 82.58% and 71.97% respectively |
+| Vitest domain, integration and media tests | 64 passed |
+| Native Jest component and adapter tests | 8 passed |
+| Playwright desktop, narrow menu and manager flows | 33 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 33 application modules | 1,370 of 1,631 branches, 83.99% |
+| Lines, statements and functions | 91.35%, 90.7% and 88.49% respectively |
 
-The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after adding independent review. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. A clean-schema test covers migration, repeat seeding and checksum refusal. Server startup still runs outside the instrumented test process. Several UI branches and infrastructure failure paths also remain uncovered.
+The [test summary](evidence/test-summary.txt) combines the local API, native and browser coverage runs, including group navigation, generated usernames and withdrawing offers. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. A clean-schema test covers migration, repeat seeding and checksum refusal. A separate API coverage rerun included startup and shutdown tests with simulated server, worker and database adapters. The Docker smoke test exercises the real listener. Several UI branches and infrastructure failure paths also remain uncovered.
 
 ## Milestone assessment
 
@@ -539,9 +554,9 @@ The [test summary](evidence/test-summary.txt) combines the isolated browser and 
 | M5 | Weekly dates across a daylight-saving transition, ordered waitlists, cancellation, in-app notices, assignment races, suspension, reassignment, completion and feedback | Device push delivery is tracked separately. Each occurrence has its own waitlist. |
 | M6 | Scoped moderation, temporary and permanent suspensions, appeals, blocks, counts, role history with signature checks, exports, anonymization and right-to-left message rendering | Community administration is scoped to each group. The interface is in English and supports multilingual content. No cross-group administrator override. |
 | M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Local verification covers queued text, idempotency keys, scoped replay and simulated permissions. Only bundled public artwork may use the persistent media cache. Private attachments require an authorized read. Physical-device behavior and push delivery are excluded. Native supports a subset of browser features. |
-| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, the outstanding libc6 finding, overload drills, mobile security review and control mapping remain open. |
-| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, wider mutation testing, complete cross-role stress testing and native end-to-end testing remain open. |
-| M10 | Local Docker build, clean CI build, [published wiki](https://github.com/ahmershahdev/civictwine/wiki), setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Review the dependency inventories and remaining verification gates. The local project has no public release or deployment. |
+| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Screen-reader speech, wider overload testing, native release checks and the remaining control assessment are open. |
+| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 reads, role checks, throttle recovery and soak | Full branch coverage, wider mutation testing, complete cross-role stress testing and native end-to-end testing remain open. |
+| M10 | Local Docker build, clean CI build, [published wiki](https://github.com/ahmershahdev/civictwine/wiki), setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Remaining release checks depend on M8 and M9. The local project has no public release or deployment. |
 
 ## Local-only exceptions
 
@@ -551,14 +566,36 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 
 | Evidence | Behaviors | Method |
 | --- | --- | --- |
+| `tests/config.test.ts` | Demo restrictions, missing settings, secure production cookie and redacted connection errors | Vitest with isolated configuration |
 | `tests/model.test.ts` | Role capabilities, seat boundaries and invalid commands | Vitest data-driven assertions |
 | `tests/api.test.ts` | Authentication, recovery, CSRF, group privacy, invitations, approval, account export and deletion, cross-group denial, role changes, moderation, replay, feed cursors, messaging and blocking | Fastify request injection with distinct sessions and a disposable PostgreSQL database |
 | `tests/api.test.ts` | Five and ten people compete for three seats. Canceling the first promotes the fourth. Competing assignments produce exactly one winner and conflicts for the rest. | Concurrent requests from distinct fixture accounts, with the requester submitting competing choices |
 | `tests/media.test.ts` | Size, MIME type, corrupt images, clean re-encoding, threat result and unavailable scanner | Synthetic local TCP scanner stub and real sharp decoding |
-| `tests/web.spec.ts` | Desktop posting, replies, reactions, saving, RSVP, cancellation, requests, messages, privacy controls, keyboard dialog dismissal, menu navigation at 390 px, report review, invitation creation, recurring event planning, authenticator enrollment, recovery codes and right-to-left message recovery after disconnect | Playwright and axe |
+| `tests/web.spec.ts` | Group switching, profile navigation, username search, offer withdrawal, desktop posting, replies, reactions, saving, RSVP, cancellation, requests, messages, privacy controls, keyboard dialog dismissal, menu navigation at 390 px, report review, invitation creation, recurring event planning, authenticator enrollment, recovery codes and right-to-left message recovery after disconnect | Playwright and axe |
 | `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
 | `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of six counts including pending submissions | Docker Compose PostgreSQL |
 | `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
+| `tests/roles.js` | Resident, organizer, manager, volunteer and moderator access, private-group boundaries, bookmark replay, shared IP throttling and recovery | k6 with separate demo sessions and isolated Compose services |
+
+### Security checks by control
+
+This source review uses [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en) and the [OWASP mobile control groups](https://mas.owasp.org/MASVS/). The table maps selected controls to evidence. A complete Level 2 assessment and native testing remain open.
+
+| ASVS v5.0.0 | Risk and control | Evidence and remaining boundary |
+| --- | --- | --- |
+| 2.3.3, 2.3.4 | Two residents compete for the same seat or assignment. Transactions and locks serialize the change. | `tests/api.test.ts` covers seat contention, promotion and competing assignment or withdrawal. The losing operation cannot reverse the winner. |
+| 2.3.5, 8.2.1 | Authors approve their own work or a moderator issues a permanent ban. | Independent hold and report tests deny self-review. Manager-only operations have separate authorization checks. Human review quality is unmeasured. |
+| 2.3.2, 2.4.1 | One account floods a group or moves between groups to evade quotas. | Rolling Redis checks, concurrent sends, duplicate messages and upload limits are exercised in API tests. Coordinated abuse by multiple people remains a risk. |
+| 3.3.1, 3.3.2, 3.3.4, 7.4.1 | Browser session exposed to scripts or reused after logout. | `tests/config.test.ts` covers production cookie settings. API tests cover sign-out, reset and invalidated sessions. The local HTTP demo does not exercise hosted TLS. |
+| 5.2.1, 5.2.2, 5.2.6 | Invalid images or excessive decoder work. | `server/media.ts` checks the submitted container, declared type and decoded format, limits input to 16 million pixels and re-encodes. See `tests/media.test.ts` and the scanner drills below. Capacity depends on host resources. |
+| 8.2.2, 8.3.1, 8.3.2 | A blocked member reads messages, photos or another group's records. | Server-side authorization and visibility tests cover private groups, history, images and suspension. A client can retain content it already received. |
+
+| MASVS group | Source and exercised behavior | Residual check |
+| --- | --- | --- |
+| STORAGE, CRYPTO | `mobile/src/client.ts` uses Expo SecureStore for the session and bounded, account-specific drafts. Jest checks size, replay and expired sessions. | Verify backup exclusions, reinstall behavior and key protection in standalone builds. |
+| AUTH, NETWORK | The client sends bearer tokens with cookies omitted. The request helper requires HTTPS outside development and allows local HTTP during development. Sign-out attempts server revocation and clears local state. | A failed logout request can leave the server session valid until expiry or revocation. Test offline logout and certificate errors on each platform. |
+| PLATFORM, PRIVACY | Group links must match a known tab and active membership. The app requests permissions from user actions and blocks Android audio recording. Jest simulates permission denial. | Test OS permission revocation, custom scheme conflicts and notification previews. Handles can correlate members across shared groups. |
+| CODE, RESILIENCE | Lockfile checks, JavaScript exports, dependency inventories and Android Expo Go smoke checks cover development behavior. | Review signed artifacts, update integrity and platform-specific release settings when builds are available. |
 
 ## Navigation and community safety
 
@@ -587,13 +624,33 @@ The initial browser test used an exact text locator that included option text. T
 
 The Docker image installed root dependencies with npm ci. The standalone mobile lockfile also passed an offline npm ci dry run after removing an obsolete parent package record. The database migration ran on an empty database and the demo seeded 12 fictional accounts. The restore check matched 12 people, 50 memberships, four posts, zero RSVPs and two audit records in the initial run. A second restore matched all five counts with 20 audit records. This is a count comparison. It does not verify byte-for-byte recovery, media integrity or production recovery times.
 
-CycloneDX generation succeeded for both dependency trees with 435 platform components and 1,110 mobile components. Expo exported Hermes bundles for Android and iOS, about 1.7 MB each. The device adapters were mocked in Jest. There was no device installation, App Store signing, push delivery or battery measurement. The Windows environment has no local iOS simulator or Xcode. The Android SDK directory lacks installed build platforms and build tools. A Maestro flow is included for a configured development build.
+CycloneDX generation succeeded for both dependency trees with 435 platform components and 1,110 mobile components. Expo exported Hermes bundles for Android and iOS, about 1.7 MB each. The device adapters were mocked in Jest. This run did not cover app installation, App Store signing, push delivery or battery measurement. The Windows environment has no local iOS simulator or Xcode. The Android SDK directory lacks installed build platforms and build tools. A Maestro flow is included for a configured development build.
+
+### Feed and Help board timing
+
+On the same local Windows workstation, a warm Chromium session at 1440 × 960 reloaded the feed four times. Each iteration waited for the first article, clicked **Help board**, then waited for **Ask for help**. Each iteration sent one board request. Times include browser automation.
+
+| Measurement in milliseconds | Before navigation changes | Rebuilt app |
+| --- | --- | --- |
+| Reload to first article | 404, 271, 296, 237 | 624, 286, 278, 303 |
+| Click to Help board action | 114, 140, 132, 117 | 122, 140, 119, 120 |
+
+Median reload time went from 283.5 to 294.5 ms. Median Help navigation went from 124.5 to 121 ms. These small samples do not establish an overall speedup. The web client overlaps session and configuration requests. Settings and group discovery can open while the board loads.
+
+The rebuilt local API returned HTTP 200 for health and the website. A restore into a temporary database matched 12 people, 50 memberships, 4 posts, 1 RSVP, 114 audit entries and 0 held submissions.
+
+### Android emulator and browser navigation
+
+A follow-up run used a separate Android 15 API 35 x86-64 virtual device, Expo Go 58.0.7, Metro on loopback and the local Docker demo. The [Android feed](evidence/android-feed.webp) loaded the saved demo session without interpreting the Expo launch URL as an unavailable group. Identical unread notices appeared once. The [Help tab](evidence/android-help.webp) showed both pending offers. Opening the system confirmation and choosing **Keep offer** preserved both. API and component tests cover confirmed withdrawal. This was a manual emulator smoke test. The emulator showed system responsiveness warnings under host load. It is unsuitable for performance claims. Neither a standalone Android build nor the Maestro suite was run.
+
+The [group switcher](evidence/group-switcher.webp), [account menu](evidence/account-menu.webp) and [pending offer](evidence/offer-withdrawal.webp) were exercised in the browser. Tests cover Escape, arrow keys, focus return, outside clicks, dark mode, mobile navigation, handle lookup, cancellation and withdrawal. The server tests include 480 concurrent username allocations and competing assignment and withdrawal.
+
 
 The [desktop grid](evidence/screens.webp) and [narrow browser grid](evidence/narrow.webp) show the running companion app. The browser review covered 1440, 768, 390 and 320 CSS pixels, including independent light and dark inspection. The original narrow composer truncated its prompt. The narrow prompt now fits, and mobile search is available in the menu. Automated scans exposed an inaccessible reaction count and duplicate landmark names. Keyboard testing exposed a missing return focus after Escape. All three issues were corrected. Slow runs exposed duplicate refreshes from commands and live events. The app now refreshes relevant queries and coalesces live signals. The UI suite allows up to 15 seconds for asynchronous expectations. The axe checks cover the feed and dark Settings. A follow-up regression checks 12 widths between 320 and 1440 px. At 820 px the original header shrank the avatar to 21 by 40 px and clipped the Create post label. Reserving intrinsic action width restores a 40 px circle and a single-line button. The expanded picker, selected option and arrow were visually reviewed in both themes. Screen-reader speech and physical touch targets still need human verification.
 
 The running image returned 200 for readiness, 401 for an anonymous profile request and 404 for unknown paths. Separate HTML requests supplied distinct script nonces. Both npm audits reported zero known advisories after updating the mobile test stack and overriding affected transitive versions. Gitleaks reported no leaks in a local source snapshot. These checks establish neither comprehensive security nor compliance. The Compose API starts as a non-root process. Its health endpoint checks PostgreSQL and Redis. Media tests use a deterministic TCP stub for scanner faults. In a separate Compose check, ClamAV updated its signatures after DNS retries. The API converted a synthetic 48 by 48 PNG to WebP. It returned HTTP error code 400 from the scanner stage for the harmless [EICAR test string](https://www.eicar.org/download-anti-malware-testfile/) in memory. ClamAV logged the Eicar-Test-Signature detection.
 
-Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The runtime now copies the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. The [distroless scan](https://github.com/ahmershahdev/civictwine/actions/runs/52566514763) still reported one high-severity libc6 finding. No fixed version was listed. Manual release runs fail for any high or critical finding.
+Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The previous build copied the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. The [distroless scan](https://github.com/ahmershahdev/civictwine/actions/runs/52566514763) still reported one high-severity libc6 finding. No fixed version was listed. The replacement runtime uses a digest-pinned Wolfi glibc-dynamic image. It retains the existing Node binary and non-root UID. CI verifies Argon2 and WebP processing inside the final image. The [replacement image run](https://github.com/ahmershahdev/civictwine/actions/runs/52622285103) detected Wolfi with seven OS packages, scanned Node packages and reported no high or critical findings. It passed the native module checks, database restore and API recovery checks. This result applies to that image and scan date. Manual release runs fail for any high or critical finding.
 
 ## Short read workload
 
@@ -622,7 +679,15 @@ All 43 measured branches of `server/moderation.ts` and 18 of 20 branches of `web
 
 An initial run hit PostgreSQL’s five-second statement timeout during a concurrent offer test on the shared host. The unchanged operation passed on rerun. With the expanded suite, all simulated residents sharing a single address also reached the IP ceiling. Each resident now has a distinct documentation-range address in API tests. The rate limits in the application are unchanged.
 
-Linux WebKit once left the second composer open even though the local suite passed. The revised scenario focuses the submit button, activates it with Enter and requires the response to include a hold ID. The local WebKit rerun passed. A second Linux run failed later at feed visibility. The full runner now starts the multi-account review with a clean database and independent rate-limit namespace and checks the publication response. The aggregate browser coverage uses the original full local run. The earlier failures did not establish a single root cause.
+Linux WebKit once left the second composer open even though the local suite passed. The revised scenario focuses the submit button, activates it with Enter and requires the response to include a hold ID. The local WebKit rerun passed. A second Linux run failed later at feed visibility. The full runner now starts the multi-account review with a clean database and independent rate-limit namespace and checks the publication response. The latest coverage includes separate general and isolated runs in all three engines. The earlier failures did not establish a single root cause.
+
+## Role access and recovery
+
+The [isolated role run](evidence/k6-roles.txt) passed all 500 checks over 486 HTTP requests. Five and then ten separate sessions checked their own role, moderation access and private-group visibility, changed bookmarks, retried the operation and verified their own saved state. Only the manager belonged to the private fixture group. Both the manager and moderator had review access in Maplewood.
+
+A burst of 300 configuration reads from the same address received 56 expected HTTP 429 responses. All ten sessions completed the full sequence after the rate window. The workload accepted 403 only for the expected denials and 429 only in the burst. No unexpected HTTP failures occurred. Five-user, ten-user, burst and recovery p95 latencies were 247.65, 619.76, 80 and 164.36 ms respectively, below the 1,200 ms per-phase budget. This tests shared-address throttling and selected role boundaries. Full workflow stress and resource exhaustion limits remain open.
+
+Use the isolated Compose setup below with a fresh project. Replace the middle command with `docker compose -p civictwine-mixed -f compose.yaml -f compose.benchmark.yaml --profile benchmark run --rm load run --quiet /work/roles.js`. Start each benchmark with a fresh database and quota window.
 
 ## Isolated mixed workload
 
