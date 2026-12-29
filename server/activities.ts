@@ -28,7 +28,10 @@ export async function activities(
   g: number,
   u: number,
   role: Role,
-  a: Extract<Command, { type: 'event' | 'rsvp' | 'offer' | 'assign' | 'complete' | 'feedback' }>,
+  a: Extract<
+    Command,
+    { type: 'event' | 'rsvp' | 'offer' | 'withdrawOffer' | 'assign' | 'complete' | 'feedback' }
+  >,
 ) {
   if (a.type === 'event') {
     check(canHost(role))
@@ -100,8 +103,18 @@ export async function activities(
     if (
       (await db.query('insert into offers values($1,$2) on conflict do nothing', [a.id, u]))
         .rowCount
-    )
+    ) {
+      await limit(u, 'offer')
       await notify(db, g, task.author, 'Someone offered to help.')
+    }
+  } else if (a.type === 'withdrawOffer') {
+    check(!task.assignee && !task.done, 409, 'This request has already been assigned.')
+    const removed = await db.query('delete from offers where request=$1 and person=$2', [
+      task.id,
+      u,
+    ])
+    check(removed.rowCount, 409, 'You have no pending offer on this request.')
+    await notify(db, g, task.author, 'A volunteer withdrew their offer to help.')
   } else if (a.type === 'assign') {
     check(task.author === u)
     await neighbor(db, g, u, a.person)

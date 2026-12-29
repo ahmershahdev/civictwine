@@ -33,6 +33,7 @@ export const command = z.discriminatedUnion('type', [
   action('rsvp', { id, going: z.boolean() }),
   action('request', { title, body }),
   action('offer', { id }),
+  action('withdrawOffer', { id }),
   action('assign', { id, person: id }),
   action('complete', { id }),
   action('feedback', { id, body: line(500) }),
