@@ -425,7 +425,7 @@ test('loading states, reduced motion and message rejection preserve the draft', 
   await checkAccessibility(page)
 })
 
-test('private review allows withdrawal, explains declines and publishes only with a second person', async ({
+test('private review allows withdrawal, explains declines and publishes only with a second person @isolated', async ({
   page,
 }, info) => {
   await page.goto('/')
@@ -500,7 +500,15 @@ test('private review allows withdrawal, explains declines and publishes only wit
   const publish = held.getByText('Publish', { exact: true })
   await publish.focus()
   await page.keyboard.press('Enter')
-  await modal.getByText('Confirm publish').click()
+  const [decision] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().endsWith('/actions') && r.request().postDataJSON()?.type === 'decide',
+      { timeout: 15000 },
+    ),
+    modal.getByText('Confirm publish').click(),
+  ])
+  expect(decision.status(), await decision.text()).toBe(200)
+  await expect(modal).toHaveCount(0)
   await expect(held).toHaveCount(0)
   await page.setViewportSize({ width: 1440, height: 960 })
   await nav('Home feed').click()

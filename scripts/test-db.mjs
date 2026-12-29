@@ -34,6 +34,14 @@ if (process.argv[2] === 'e2e') {
   // Each engine needs its own fixtures and Redis rate-limit namespace.
   if (args.some((arg) => arg === '--project' || arg.startsWith('--project='))) await isolated(test)
   else
-    for (const browser of ['chromium', 'firefox', 'webkit'])
-      await isolated([...test, '--project=' + browser, '--output=test-results/' + browser])
+    for (const browser of ['chromium', 'firefox', 'webkit']) {
+      const suite = [...test, '--project=' + browser]
+      const output = '--output=test-results/' + browser
+      if (args.length) await isolated([...suite, output])
+      else {
+        // Multi-account reviews need a clean queue and independent IP and submission budgets.
+        await isolated([...suite, '--grep-invert', '@isolated', output + '/general'])
+        await isolated([...suite, '--grep', '@isolated', output + '/review'])
+      }
+    }
 } else await isolated(['node_modules/vitest/vitest.mjs', 'run', ...process.argv.slice(2)])
