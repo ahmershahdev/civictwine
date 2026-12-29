@@ -49,7 +49,8 @@ jobs:
       - name: Scan the built runtime image
         run: |
           mkdir "$RUNNER_TEMP/scan"
-          docker image save -o "$RUNNER_TEMP/scan/api.tar" "$(docker compose --profile app images -q api)"
+          image=$(docker inspect --format '{{.Config.Image}}' "$(docker compose --profile app ps -q api)")
+          docker image save -o "$RUNNER_TEMP/scan/api.tar" "$image"
           docker run --rm -v "$RUNNER_TEMP/scan:/scan:ro" \
             aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --input /scan/api.tar --no-progress --scanners vuln \
