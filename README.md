@@ -4,7 +4,7 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 87 passing tests and 78.4% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 105 passing tests and 83.99% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
@@ -17,7 +17,7 @@ Civictwine includes a browser website and an Expo app for Android and iOS. Use t
 | Owner-approved exception | What can be verified locally | What remains unverified |
 | --- | --- | --- |
 | No deployment | Loopback Docker demo, browser workflows, seed and restore, local verification codes, dependency inventories and CI | Public hosting, production mail delivery, public indexing, signed distribution and a live release |
-| No connected phone | Expo JavaScript exports, Jest component tests, simulated permissions, link handling, offline queue replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
+| No connected phone | Android 15 emulator smoke test with Expo Go, JavaScript exports, Jest tests, simulated permissions, link handling, offline replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
 
 The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
 

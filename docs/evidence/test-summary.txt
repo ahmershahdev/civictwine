@@ -2,45 +2,48 @@ Civictwine local verification
 Windows, Node 22.19.0, npm 10.9.3, Docker Desktop, synthetic records
 Instrumented suites combined with node scripts/evidence.mjs
 
-Vitest   51 passed in 6 files
-Jest      6 native tests passed
-Playwright   30 passed across Chromium, Firefox and WebKit
+Vitest   64 passed in 8 files
+Jest      8 native tests passed
+Playwright   33 passed across Chromium, Firefox and WebKit
 
-ok  1 [chromium] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (1.6m)
-ok  2 [chromium] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (12.7s)
-ok  3 [chromium] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (14.5s)
-ok  4 [chromium] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (28.2s)
-ok  5 [chromium] › tests\web.spec.ts:249:1 › small screens and menu (13.8s)
-ok  6 [chromium] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (31.3s)
-ok  7 [chromium] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (4.2s)
-ok  8 [chromium] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (14.1s)
-ok  9 [chromium] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (23.7s)
-ok 10 [chromium] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person (54.4s)
-ok  1 [firefox] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (39.6s)
-ok  2 [firefox] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (28.3s)
-ok  3 [firefox] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (8.2s)
-ok  4 [firefox] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (10.2s)
-ok  5 [firefox] › tests\web.spec.ts:249:1 › small screens and menu (7.4s)
-ok  6 [firefox] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (20.1s)
-ok  7 [firefox] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (9.6s)
-ok  8 [firefox] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (13.3s)
-ok  9 [firefox] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (8.8s)
-ok 10 [firefox] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person (53.5s)
-ok  1 [webkit] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (22.5s)
-ok  2 [webkit] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (10.5s)
-ok  3 [webkit] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (5.2s)
-ok  4 [webkit] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (8.3s)
-ok  5 [webkit] › tests\web.spec.ts:249:1 › small screens and menu (5.9s)
-ok  6 [webkit] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (11.4s)
-ok  7 [webkit] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (4.5s)
-ok  8 [webkit] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (5.8s)
-ok  9 [webkit] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (6.4s)
-ok 10 [webkit] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person (33.6s)
+ok 1 [chromium] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (27.5s)
+ok 2 [chromium] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (5.5s)
+ok 3 [chromium] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (5.9s)
+ok 4 [chromium] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (5.6s)
+ok 5 [chromium] › tests\web.spec.ts:249:1 › small screens and menu (5.1s)
+ok 6 [chromium] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (9.9s)
+ok 7 [chromium] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (2.9s)
+ok 8 [chromium] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (7.8s)
+ok 9 [chromium] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (5.2s)
+ok 1 [chromium] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (24.0s)
+ok 2 [chromium] › tests\web.spec.ts:523:1 › switch groups, find a handle and take back a pending offer @isolated (29.7s)
+ok 1 [firefox] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (30.4s)
+ok 2 [firefox] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (14.1s)
+ok 3 [firefox] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (6.9s)
+ok 4 [firefox] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (41.6s)
+ok 5 [firefox] › tests\web.spec.ts:249:1 › small screens and menu (31.1s)
+ok 6 [firefox] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (40.5s)
+ok 7 [firefox] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (5.7s)
+ok 8 [firefox] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (7.9s)
+ok 9 [firefox] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (5.9s)
+ok 1 [firefox] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (36.3s)
+ok 2 [firefox] › tests\web.spec.ts:523:1 › switch groups, find a handle and take back a pending offer @isolated (36.0s)
+ok 1 [webkit] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (27.0s)
+ok 2 [webkit] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (9.0s)
+ok 3 [webkit] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (5.6s)
+ok 4 [webkit] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (13.7s)
+ok 5 [webkit] › tests\web.spec.ts:249:1 › small screens and menu (9.7s)
+ok 6 [webkit] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (16.4s)
+ok 7 [webkit] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (5.3s)
+ok 8 [webkit] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (17.6s)
+ok 9 [webkit] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (6.7s)
+ok 1 [webkit] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (49.3s)
+ok 2 [webkit] › tests\web.spec.ts:523:1 › switch groups, find a handle and take back a pending offer @isolated (32.5s)
 
-Coverage across 32 application modules
-branches   991/1264   78.4%
-functions   339/471   71.97%
-lines   1223/1465   83.48%
-statements   1328/1608   82.58%
+Coverage across 33 application modules
+branches   1370/1631   83.99%
+functions   569/643   88.49%
+lines   1554/1701   91.35%
+statements   1766/1947   90.7%
 
 Exit status 1. Release requires 100% branch coverage in every application module.
