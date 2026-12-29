@@ -1074,7 +1074,14 @@ input[type='checkbox'] {
     scale: 1.18;
   }
 }
-main,
+@keyframes enter-page {
+  from {
+    transform: translateY(5px);
+  }
+}
+main {
+  animation: enter-page 200ms var(--ease);
+}
 .feed > label,
 .toast,
 dialog[open] {

@@ -1,8 +1,26 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { TOTP } from 'otpauth'
+async function checkAccessibility(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    )
+  })
+  const report = await new AxeBuilder({ page }).analyze()
+  expect(
+    report.violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map((node) => [node.target, node.failureSummary]),
+    })),
+  ).toEqual([])
+}
 test.afterEach(async ({ page }, info) => {
   if (process.env.WEB_COVERAGE === '1') {
     const coverage = await page.evaluate(
@@ -27,8 +45,7 @@ test('browse, compose, reply, save and interact with neighborhood', async ({ pag
   }
   await expect(main.getByText(/Saturday farmers/)).toBeVisible()
   await capture('home')
-  const axe = await new AxeBuilder({ page }).analyze()
-  expect(axe.violations.map((x) => x.id)).toEqual([])
+  await checkAccessibility(page)
   const open = page.getByRole('button', { name: 'Create post', exact: true })
   await open.focus()
   await page.keyboard.press('Enter')
@@ -141,8 +158,7 @@ test('header, composer and theme stay usable across breakpoints', async ({ page 
   await expect(theme).toHaveValue('dark')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await expect(page.locator('main')).toHaveCSS('animation-name', 'none')
-  const axe = await new AxeBuilder({ page }).analyze()
-  expect(axe.violations.map((v) => v.id)).toEqual([])
+  await checkAccessibility(page)
   await page.emulateMedia({ colorScheme: 'light' })
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -299,7 +315,7 @@ test('a missing page is private, accessible and links home', async ({ page }) =>
   await expect(page).toHaveTitle(/Page not found/)
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   expect(await page.content()).not.toContain('never-reflect')
-  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await checkAccessibility(page)
   const homeLink = page.getByRole('link', { name: 'Back to home' })
   // Windows WebKit skips links during default Tab traversal.
   if (process.platform === 'win32' && test.info().project.name === 'webkit') await homeLink.focus()
