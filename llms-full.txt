@@ -4,11 +4,30 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 50 passing tests and 71.83% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 63 passing tests and 73.69% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
 [View events, help, neighbors and settings at 390 px](docs/evidence/narrow.webp)
+
+## Local-only scope and exceptions
+
+Civictwine includes a browser website and an Expo app for Android and iOS. Use the website for the complete local demo. No public host or connected phone is required.
+
+| Owner-approved exception | What can be verified locally | What remains unverified |
+| --- | --- | --- |
+| No deployment | Loopback Docker demo, browser workflows, seed and restore, local verification codes, dependency inventories and CI | Public hosting, production mail delivery, public indexing, signed distribution and a live release |
+| No connected phone | Expo JavaScript exports, Jest component tests, simulated permissions, link handling, offline queue replay and API concurrency | Physical camera, GPS, notifications, app resume, operating system storage and device performance |
+
+The demo displays verification codes, so it cannot establish real mailbox ownership. Use fictional data. The phone exception does not certify native builds or replace compatible emulator checks. Coverage, security, accessibility and load targets remain in effect. See the [verification record](docs/VERIFICATION.md) and [open issues](https://github.com/ahmershahdev/civictwine/issues).
+
+## Photos, links and broken pages
+
+- Choose a single JPEG, PNG or WebP up to 2,000,000 bytes. Each member gets ten upload attempts per minute across groups. The server checks the file signature, container length or end marker, MIME type and canonical base64 before scanning with ClamAV. Images must decode as a single frame with at most 16 million pixels. The server corrects orientation, strips metadata and saves only the compressed WebP, bounded to 1600 pixels per side and 2 MB. Compression can increase the size of a very small source.
+- A rejected, corrupt or unscanned file cannot be posted. Choose **Remove photo** to preserve your text and submit without an attachment. The original file is never offered for download. A scan reduces risk but cannot guarantee a file is harmless.
+- Use a complete HTTPS address for a link. Explicit URLs with unsafe schemes, embedded credentials, numeric hosts, local suffixes, unusual ports or malformed escapes are rejected. Addresses remain plain text. Civictwine does not open, preview or verify external sites. A valid address may still be broken or malicious.
+- The website suppresses image selection, dragging and the image context menu. Text can still be selected. These controls cannot prevent screenshots or saving an image that a member can already view.
+- [Try the 404 page](http://localhost:4310/missing). Unknown browser paths return a themed page with a home link. Unknown API paths return JSON. Both use HTTP 404. Private pages use descriptive titles, metadata, no-store caching and noindex. There are no public pages to submit to search engines.
 
 ## Run the local demo
 
@@ -17,7 +36,7 @@ The host checks use Node.js 22.19.0 and npm 10.9.3. Docker Compose runs the API 
 ```sh
 npm ci
 npm run setup
-docker compose --profile app up -d --build
+docker compose --profile app --profile media up -d --build
 ```
 
 Open [localhost:4310](http://localhost:4310) after the API starts. Check [service readiness](http://localhost:4310/health) or run `docker compose logs api`. The database and Redis listen on loopback ports 5419 and 6389. Stop services with `docker compose --profile app --profile media down`. The named database volume persists.
@@ -43,7 +62,7 @@ npm run build
 npm start
 ```
 
-Run `npm run build` again after web edits and refresh the browser. `npm run dev` builds the browser once and watches the API. Enable photo uploads with `docker compose --profile media up -d scanner`. ClamAV requires time, network access for signatures and additional memory. Uploads fail closed if scanning fails.
+Run `npm run build` again after web edits and refresh the browser. `npm run dev` builds the browser once and watches the API. For a host process, enable photo uploads with `docker compose --profile media up -d scanner`. ClamAV requires time, network access for signatures and additional memory. Uploads fail closed if scanning fails.
 
 ### Native app
 
@@ -63,6 +82,7 @@ The native app supports camera posts, pending text posts, chat, RSVPs, help offe
 | `CLAM_HOST` | ClamAV service on port 3310. |
 | `DOCKER_CLI` | Optional absolute path to the Docker executable for the restore check on nonstandard installations. |
 | `SMTP_URL`, `MAIL_FROM`, `BLOCKED_DOMAINS` | Use an SMTP URL with URL-encoded credentials. Implicit TLS on port 465 or `smtps` and required STARTTLS on other SMTP ports protect verification codes. Optional comma-separated domains also block subdomains. |
+| `BLOCKED_PASSWORD_DIGESTS` | Optional comma-separated SHA-256 hex digests of known compromised values. Registration and reset reject matches without a network lookup. Never put a password or a member database in this list. |
 | `PUSH_ENABLED` | Set to `1` only in a configured environment to enable outbound Expo push requests. |
 
 ## Verify changes
@@ -255,6 +275,10 @@ Roles: Resident, community organizer, verified volunteer, moderator, group admin
 
 The [verification report](VERIFICATION.md) records implementation progress, measured checks and release blockers. Unchecked items still require verification. Incrementally implement, test and verify each workstream. Dates remain open until estimated. Each milestone has one tracking issue with two detailed workstreams and explicit acceptance checks.
 
+## Local acceptance scope
+
+The owner excluded hosted deployment and physical-phone testing on December 29, 2026. M2 uses synthetic inbox codes and a local password denylist. M7 uses simulated permissions, retry and account isolation tests plus Android and iOS JavaScript exports. Real device delivery, hardware performance, operating system storage and production mail remain unverified. These exceptions do not waive independent M8 security and accessibility checks, the M9 coverage and performance gates or the M10 verification record. See the [scope and exceptions](https://github.com/ahmershahdev/civictwine#local-only-scope-and-exceptions).
+
 ## M1 - Product research, domain architecture and delivery foundation
 
 - [x] Define product scope, roles, journeys, original design and accessibility targets. Analyze at least three relevant design/product references and meaningful industry workflows. Document role/action matrix, logical ERD, architecture, domain invariants, security threats, data licensing and local sandbox boundaries. Roles: Resident, community organizer, verified volunteer, moderator, group administrator, administrator.
@@ -264,8 +288,8 @@ The [verification report](VERIFICATION.md) records implementation progress, meas
 
 ## M2 - Secure platform, identity and test foundation
 
-- [ ] Implement supported registration/invitation, verified normalized unique and non-disposable email policy, strong password authentication and MFA where accounts apply, scoped RBAC/tenancy, session/token lifecycle, admin bans/appeals and role/action tests.
-- [ ] Implement typed validation, protected API, CSRF and nonce CSP for browser surfaces, rate limits, authorization and safe projections, audit, quarantine scanning, signature/replay defense, secure local configuration, CI gates and baseline integration/smoke tests. Add mobile secure storage, native permissions, device/session lifecycle and offline safety.
+- [x] Implement supported registration/invitation, verified normalized unique and non-disposable email policy, strong password authentication and MFA where accounts apply, scoped RBAC/tenancy, session/token lifecycle, admin bans/appeals and role/action tests.
+- [x] Implement typed validation, protected API, CSRF and nonce CSP for browser surfaces, rate limits, authorization and safe projections, audit, quarantine scanning, signature/replay defense, secure local configuration, CI gates and baseline integration/smoke tests. Add mobile secure storage, native permissions, device/session lifecycle and offline safety.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -299,8 +323,8 @@ The [verification report](VERIFICATION.md) records implementation progress, meas
 
 ## M7 - Real-time and offline mobile resilience
 
-- [ ] Optimistic posting with reconciliation, safe draft queue, location permission and coarse geolocation, push and media cache.
-- [ ] Concurrent RSVP/assignment, feed pagination consistency, message reconnect/replay, abuse loads and mobile visual performance.
+- [x] Optimistic posting with reconciliation, safe draft queue, location permission and coarse geolocation, push and media cache.
+- [x] Concurrent RSVP/assignment, feed pagination consistency, message reconnect/replay, abuse loads and mobile visual performance.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
 
@@ -320,7 +344,7 @@ The [verification report](VERIFICATION.md) records implementation progress, meas
 
 ## M10 - Release validation, portfolio documentation and wiki
 
-- [ ] Reproduce clean clone build and seed, run full CI/coverage, E2E and 5/10-user scenarios, load/stress, security, data integrity and stack-specific evaluation. Fix release blockers and retest. Publish measured reports, reproducible commands, limitations, SBOM, local Docker demo and release tag. Hosted deployment optional.
+- [ ] Reproduce clean clone build and seed, run full CI/coverage, E2E and 5/10-user scenarios, load/stress, security, data integrity and stack-specific evaluation. Fix release blockers and retest. Publish measured reports, reproducible commands, limitations, SBOM, local Docker demo and release tag. Hosted deployment and public distribution are excluded.
 - [ ] Create original logo, actual architecture/ERD and stack diagrams (Mermaid), accurate setup, demo, API/user guides, model cards where appropriate, real screenshot grid (2x2 or 3x3) with alt text and aligned formatting. Update accurate public llms.txt/llms-full.txt and GitHub wiki/sidebar. Verify links and real evidence.
 
 **Exit criteria:** Both workstreams meet acceptance, required checks pass, risks and actual verification are documented. Update tests and final evidence before closing the milestone.
@@ -375,14 +399,20 @@ Verify a clean clone, install/build/seed, all test gates, final 5/10-user scenar
 
 The following controls are release requirements. See the [verification record](VERIFICATION.md) for the tested subset.
 
+## Content policy
+
+Uploaded originals are held in memory and discarded. An unavailable scanner, malformed scan response or failed decode prevents publication. The API limits concurrent processing, decoded pixels and encoded sizes, strips image metadata, and checks membership and blocks on every photo read. It never resolves member-supplied URLs or embeds them as links. Browser context-menu suppression is a usability preference. Only server authorization controls access.
+
+Review disposable domains before adding them to the local denylist. For an incorrect match, the local operator can review the domain and adjust the configured entries. Keep password-denylist inputs separate from user records. Follow the [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [SSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) when extending ingestion.
+
 ## Current trust boundaries
 
 | Threat | Current control | Residual risk |
 | --- | --- | --- |
 | Location disclosure and stalking | A member chooses whether to share a region. Native location filtering uses the resolved city and never sends coordinates to this API. Blocks apply in both directions. | Text, photos and event descriptions can reveal location. Evaluate device geocoding privacy and metadata leakage before rollout. |
 | Group boundary violations | Every board and review read checks current membership. Commands check group, role and object. Private groups use expiring single-use invitations. | Test stale sessions, multiple processes and account removal during concurrent changes. |
-| Replay, sign-in abuse and credential theft | Argon2id, hashed opaque sessions, single-use proof in Redis, email and IP counters, reset revocation, optional authenticator verification, strict origins and custom JSON request headers. | Authenticator enrollment, one-time recovery and revocation are tested on synthetic accounts. Complete breached-password screening, key rotation drills and real mail delivery tests. |
-| Malicious uploads | Size checks, two concurrent scans per process, INSTREAM scanning, decoded pixel limits, re-encoding and authorized reads. | Live ClamAV accepted a generated PNG and rejected the EICAR fixture. Monitor signature freshness. The API process still performs decoding. Test quarantine, quotas and worker isolation. |
+| Replay, sign-in abuse and credential theft | Argon2id, hashed opaque sessions, single-use proof in Redis, email and IP counters, reset revocation, optional authenticator verification, strict origins and custom JSON request headers. | Authenticator enrollment, one-time recovery and revocation are tested on synthetic accounts. Offline digest screening covers only supplied values. Production mail delivery and key rotation are unverified. |
+| Malicious uploads | Size checks, two concurrent scans per process, INSTREAM scanning, decoded pixel limits, re-encoding and authorized reads. | Live ClamAV accepted a generated PNG and rejected the EICAR fixture. Monitor signature freshness. The API process still performs decoding. Ten upload attempts per member per minute are tested. Worker isolation and persistent storage quotas remain open. |
 | Harassment and malicious reports | Unread state and chat are limited to participants. Reports reference existing content. Reviewers see only the reported message. Members can block, report and appeal. | Invalidation timing can reveal group activity. Verify policy for conflicts of interest and stronger abuse quotas. |
 | Unavailable dependencies | Health checks, bounded connection waits, fail-closed uploads, expiring sessions, retries and PostgreSQL restore rehearsal. | Redis outages, overloaded queues and sustained stress need additional fault injection. |
 
@@ -439,28 +469,32 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Final local check | Outcome |
 | --- | --- |
 | TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
-| Vitest domain, integration and media tests | 27 passed |
-| Native Jest component and adapter tests | 5 passed |
-| Playwright desktop, narrow menu and manager flows | 18 passed across Chromium, Firefox and WebKit |
-| Branch coverage across 27 application modules | 755 of 1,051 branches, 71.83% |
-| Lines, statements and functions | 75.54%, 74.59% and 67.05% respectively |
+| Vitest domain, integration and media tests | 33 passed |
+| Native Jest component and adapter tests | 6 passed |
+| Playwright desktop, narrow menu and manager flows | 24 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 29 application modules | 832 of 1,129 branches, 73.69% |
+| Lines, statements and functions | 77.59%, 76.69% and 68.62% respectively |
 
-The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after the connection recovery fix. The coverage command correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
+The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after password screening and abuse controls. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
 
 ## Milestone assessment
 
 | Milestone | Implemented and exercised | Remaining evidence or scope |
 | --- | --- | --- |
 | M1 | Research, original identity, access matrix, API contracts, schema, Compose, pinned tools, seeded fixtures and CI | The application workflow runs against a clean GitHub checkout. |
-| M2 | Normalized and verified email, Argon2id, optional encrypted authenticator enrollment, one-use recovery, reset protection, session revocation, scoped roles, origin and nonce checks, throttling, audit fields and media scanning | Verify SMTP delivery and key rotation, maintain disposable and breached credential policies and extend adversarial testing. |
+| M2 | Normalized and verified email, Argon2id, optional encrypted authenticator enrollment, one-use recovery, reset protection, session revocation, scoped roles, origin and nonce checks, throttling, audit fields and media scanning | Local acceptance uses demo codes, domain filtering and a configurable digest denylist. Production email and operational key rotation remain unverified. |
 | M3 | Group creation, private discovery boundaries, concurrent single-use invitation redemption, pending approval, eligibility labels, region privacy, rules and role grants | A manager verifies volunteer eligibility. Only a city or region is shared, with opt-in visibility. |
 | M4 | Posting, replies, reactions, bookmarks, following, filtering, ranking, regional discovery, authenticated photo reads, scoped chat, unread state, blocks and reconnection | Search and ranking use loaded posts. The browser retrieves earlier messages in batches of 50. A live ClamAV check accepted a clean PNG and rejected the standard antivirus test fixture. |
 | M5 | Weekly dates across a daylight-saving transition, ordered waitlists, cancellation, in-app notices, assignment races, suspension, reassignment, completion and feedback | Device push delivery is tracked separately. Each occurrence has its own waitlist. |
 | M6 | Scoped moderation, temporary and permanent suspensions, appeals, blocks, counts, role history with signature checks, exports, anonymization and right-to-left message rendering | Community administration is scoped to each group. The interface is in English and supports multilingual content. No cross-group administrator override. |
-| M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Verify device builds, deep links, offline media, reconnect, background behavior, push and performance on Android and iOS. Native supports a subset of browser features. |
-| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, signature freshness monitoring, container review, overload and recovery drills, mobile security review and control mapping remain open. |
+| M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Local verification covers queued text, idempotency keys, scoped replay and simulated permissions. Only bundled public artwork may use the persistent media cache. Private attachments require an authorized read. Physical-device behavior and push delivery are excluded. Native supports a subset of browser features. |
+| M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Manual assistive technology checks, signature freshness monitoring, the outstanding libc6 finding, overload drills, mobile security review and control mapping remain open. |
 | M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 read workload | Full branch coverage, mutation tests, long-duration mixed workloads and native end-to-end testing remain open. |
-| M10 | Local Docker build, clean CI build, wiki source, setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Release gates, reviewed dependency inventories, live wiki initialization and release tag remain open. No release or public package is published. |
+| M10 | Local Docker build, clean CI build, wiki source, setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Review the dependency inventories, remaining verification gates and live wiki initialization. The local project has no public release or deployment. |
+
+## Local-only exceptions
+
+The owner excluded deployment and physical-phone testing. The [README](https://github.com/ahmershahdev/civictwine#local-only-scope-and-exceptions) explains which behaviors were simulated. The local sign-in screen deliberately shows its verification code. Physical camera, background delivery, GPS, storage and performance were not tested. Neither local identity tests nor exported JavaScript establish production readiness.
 
 ## Traceability
 
@@ -474,6 +508,12 @@ The [test summary](evidence/test-summary.txt) combines the isolated browser and 
 | `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
 | `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of five counts | Docker Compose PostgreSQL |
 | `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
+
+## Content and recovery checks
+
+The API suite exercises upload quotas, isolation between users, encoded body rejection, temporary email domains, origin checks and blocked passwords on registration and reset. Image fixtures include JPEG, WebP, PNG, invalid padding, truncated containers, appended data, scanner errors and positive detections. A clean PNG with metadata is resized to 1600 pixels wide and converted to WebP without EXIF. Links are plain text with no remote lookup. Tests reject credentials, local hosts, numeric addresses, insecure schemes and malformed escapes.
+
+Browser checks cover draft preservation, removing attachments, image menu and drag suppression, private 404 responses, axe, accessible focus and keyboard navigation. Windows WebKit skipped the link on a plain Tab in the initial run. The Windows WebKit check explicitly focuses it before pressing Enter. Chromium, Firefox and Linux WebKit use Tab. The [missing page](evidence/not-found.webp) was visually inspected in both themes from 320 to 1440 pixels. The [320 px upload error](evidence/upload-recovery.webp) shows the retained draft, removal control and submit button after tightening the dialog spacing on short screens.
 
 ## Local checks
 
@@ -492,7 +532,7 @@ The [desktop grid](evidence/screens.webp) and [narrow browser grid](evidence/nar
 
 The running image returned 200 for readiness, 401 for an anonymous profile request and 404 for unknown paths. Separate HTML requests supplied distinct script nonces. Both npm audits reported zero known advisories after updating the mobile test stack and overriding affected transitive versions. Gitleaks reported no leaks in a local source snapshot. These checks establish neither comprehensive security nor compliance. The Compose API starts as a non-root process. Its health endpoint checks PostgreSQL and Redis. Media tests use a deterministic TCP stub for scanner faults. In a separate Compose check, ClamAV updated its signatures after DNS retries. The API converted a synthetic 48 by 48 PNG to WebP. It returned HTTP error code 400 from the scanner stage for the harmless [EICAR test string](https://www.eicar.org/download-anti-malware-testfile/) in memory. ClamAV logged the Eicar-Test-Signature detection.
 
-Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The runtime now copies the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. Review the current image findings before a release. Manual release runs fail for any high or critical finding.
+Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The runtime now copies the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. The [distroless scan](https://github.com/ahmershahdev/civictwine/actions/runs/52566514763) still reported one high-severity libc6 finding. No fixed version was listed. Manual release runs fail for any high or critical finding.
 
 ## Short read workload
 
@@ -509,7 +549,7 @@ The [local k6 run](evidence/k6.txt) made 267 HTTP requests including setup. All 
 
 The thresholds are p95 under 1.2 seconds per phase, fewer than 1% failed HTTP requests and more than 99% successful assertions. This run does not identify a breaking point. Two follow-up runs on the rebuilt container exceeded latency thresholds. During browser testing, 230 checks passed in 241 HTTP requests. Load, ramp and spike p95 reached 1.46 s, 1.32 s and 3.05 s. With browser testing stopped, 250 checks passed in 261 HTTP requests, but load and spike p95 reached 1.77 s and 2.34 s. Neither run had failed HTTP requests. The latency target is not reliably met on this host. Long-duration soak, CPU profiling, peak memory and queue lag remain unmeasured.
 
-The [final Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the six phases with 267 requests, 256 successful checks and no failed requests. The p95 results in milliseconds were 51.14 for smoke, 138.41 for baseline, 404.99 for load, 63.68 for ramp, 564.74 for spike and 32.97 for steady reads. ClamAV was active and local browser testing was idle. The runs do not isolate the effect of the runtime update.
+The [Node 22.24 Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the six phases with 267 requests, 256 successful checks and no failed requests. The p95 results in milliseconds were 51.14 for smoke, 138.41 for baseline, 404.99 for load, 63.68 for ramp, 564.74 for spike and 32.97 for steady reads. ClamAV was active and local browser testing was idle. The subsequent distroless build passed 250 checks over 261 requests but missed the load and spike targets with p95 of 1.58 and 1.25 seconds. The runs do not isolate the effect of the runtime update.
 
 A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor used an index-only scan of `feed` with four returned rows, four heap fetches and two shared-buffer hits. Planning took 12.378 ms and execution took 0.297 ms. This small seeded query does not measure full board latency.
 

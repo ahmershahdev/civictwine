@@ -2,14 +2,20 @@
 
 The following controls are release requirements. See the [verification record](VERIFICATION.md) for the tested subset.
 
+## Content policy
+
+Uploaded originals are held in memory and discarded. An unavailable scanner, malformed scan response or failed decode prevents publication. The API limits concurrent processing, decoded pixels and encoded sizes, strips image metadata, and checks membership and blocks on every photo read. It never resolves member-supplied URLs or embeds them as links. Browser context-menu suppression is a usability preference. Only server authorization controls access.
+
+Review disposable domains before adding them to the local denylist. For an incorrect match, the local operator can review the domain and adjust the configured entries. Keep password-denylist inputs separate from user records. Follow the [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [SSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) when extending ingestion.
+
 ## Current trust boundaries
 
 | Threat | Current control | Residual risk |
 | --- | --- | --- |
 | Location disclosure and stalking | A member chooses whether to share a region. Native location filtering uses the resolved city and never sends coordinates to this API. Blocks apply in both directions. | Text, photos and event descriptions can reveal location. Evaluate device geocoding privacy and metadata leakage before rollout. |
 | Group boundary violations | Every board and review read checks current membership. Commands check group, role and object. Private groups use expiring single-use invitations. | Test stale sessions, multiple processes and account removal during concurrent changes. |
-| Replay, sign-in abuse and credential theft | Argon2id, hashed opaque sessions, single-use proof in Redis, email and IP counters, reset revocation, optional authenticator verification, strict origins and custom JSON request headers. | Authenticator enrollment, one-time recovery and revocation are tested on synthetic accounts. Complete breached-password screening, key rotation drills and real mail delivery tests. |
-| Malicious uploads | Size checks, two concurrent scans per process, INSTREAM scanning, decoded pixel limits, re-encoding and authorized reads. | Live ClamAV accepted a generated PNG and rejected the EICAR fixture. Monitor signature freshness. The API process still performs decoding. Test quarantine, quotas and worker isolation. |
+| Replay, sign-in abuse and credential theft | Argon2id, hashed opaque sessions, single-use proof in Redis, email and IP counters, reset revocation, optional authenticator verification, strict origins and custom JSON request headers. | Authenticator enrollment, one-time recovery and revocation are tested on synthetic accounts. Offline digest screening covers only supplied values. Production mail delivery and key rotation are unverified. |
+| Malicious uploads | Size checks, two concurrent scans per process, INSTREAM scanning, decoded pixel limits, re-encoding and authorized reads. | Live ClamAV accepted a generated PNG and rejected the EICAR fixture. Monitor signature freshness. The API process still performs decoding. Ten upload attempts per member per minute are tested. Worker isolation and persistent storage quotas remain open. |
 | Harassment and malicious reports | Unread state and chat are limited to participants. Reports reference existing content. Reviewers see only the reported message. Members can block, report and appeal. | Invalidation timing can reveal group activity. Verify policy for conflicts of interest and stronger abuse quotas. |
 | Unavailable dependencies | Health checks, bounded connection waits, fail-closed uploads, expiring sessions, retries and PostgreSQL restore rehearsal. | Redis outages, overloaded queues and sustained stress need additional fault injection. |
 

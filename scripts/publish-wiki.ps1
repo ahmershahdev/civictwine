@@ -30,6 +30,13 @@ foreach ($source in $mapping.Keys) {
     $text = [IO.File]::ReadAllText((Join-Path $repoRoot $source))
     $text = $text.Replace('](VERIFICATION.md)', '](Verification)')
     $text = $text.Replace('](evidence/', "](https://github.com/$repoName/blob/main/docs/evidence/")
+    if ($source.StartsWith('docs/wiki/')) {
+        foreach ($entry in $mapping.GetEnumerator()) {
+            $path = $entry.Key.Replace('docs/wiki/', '').Replace('docs/', '../')
+            $page = [IO.Path]::GetFileNameWithoutExtension($entry.Value)
+            $text = $text.Replace("]($path)", "]($page)")
+        }
+    }
     [IO.File]::WriteAllText((Join-Path $wikiClone $mapping[$source]), $text)
 }
 git -C $wikiClone status --short
