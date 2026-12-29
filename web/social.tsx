@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import type { Message } from '../shared/model'
 import { Flag, ArrowLeft, MessageCircle } from 'lucide-react'
-import { api, Avatar, Empty, Form, Report, time, find, type View } from './common'
+import { api, Avatar, Loading, Empty, Form, Report, time, find, type View } from './common'
 export function Neighbors({ v }: { v: View }) {
   const [filter, set] = useState('')
   return (
@@ -104,9 +104,13 @@ export function Messages({ v }: { v: View }) {
     )
   }
   return (
-    <section className="panel pad stack">
+    <section className="panel pad stack" key={peer.id}>
       <div className="between">
-        <button className="row" aria-label="All conversations" onClick={() => v.chat(0)}>
+        <button
+          className="row"
+          aria-label={peer.name + ' · Back to all conversations'}
+          onClick={() => v.chat(0)}
+        >
           <ArrowLeft />
           <Avatar person={peer} />
           {peer.name}
@@ -118,7 +122,7 @@ export function Messages({ v }: { v: View }) {
           Block
         </button>
       </div>
-      {history.isLoading && <p role="status">Loading messages…</p>}
+      {history.isLoading && <Loading>Loading messages…</Loading>}
       {history.isError && (
         <button className="link" onClick={() => history.refetch()}>
           Retry conversation
@@ -131,7 +135,11 @@ export function Messages({ v }: { v: View }) {
             disabled={history.isFetchingNextPage}
             onClick={() => history.fetchNextPage()}
           >
-            Load earlier messages
+            {history.isFetchingNextPage ? (
+              <Loading>Loading earlier messages…</Loading>
+            ) : (
+              'Load earlier messages'
+            )}
           </button>
         )}
         {history.isSuccess && !messages.length && (
@@ -174,8 +182,10 @@ export function Messages({ v }: { v: View }) {
           maxLength={2000}
           required
           aria-label="Message"
+          aria-describedby="chat-limit"
           placeholder="Write a message…"
         />
+        <small id="chat-limit">Up to 3 messages per minute across all conversations.</small>
       </Form>
       {report && <Report v={v} id={report} kind="message" close={() => set(undefined)} />}
     </section>

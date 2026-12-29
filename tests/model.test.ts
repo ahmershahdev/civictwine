@@ -31,6 +31,17 @@ test('RSVP positions and boundaries', () => {
     expect(attendance({ ...event, position: capacity + 1 })).toBe('Waitlisted')
   }
 })
+test('rejects invalid input above the reason limit for suspensions, reports and appeals', () => {
+  const reason = Array.from({ length: 100 }, (_, i) => 'ref' + String(i).padStart(2, '0')).join('')
+  for (const subject of [
+    { type: 'ban', id: 1, days: 1 },
+    { type: 'report', kind: 'post', id: 1 },
+    { type: 'appeal' },
+  ]) {
+    expect(command.safeParse({ ...subject, reason }).success).toBe(true)
+    expect(command.safeParse({ ...subject, reason: reason + '!' }).success).toBe(false)
+  }
+})
 test.each([
   { type: 'role', id: 1, role: 'admin' },
   { type: 'message', id: -1, body: 'test' },

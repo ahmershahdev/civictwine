@@ -32,6 +32,7 @@ import {
   Dialog,
   Form,
   NetworkError,
+  Loading,
   type Page,
   type View,
 } from './common'
@@ -174,7 +175,8 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
   const [current, setPage] = useState<Page>('Home feed'),
     [query, search] = useState(''),
     [peer, setPeer] = useState(0)
-  const page = g.id || current === 'Settings' ? current : 'Explore'
+  const permitted = current === 'Moderation' && !canReview(g.role) ? 'Home feed' : current
+  const page = g.id || permitted === 'Settings' ? permitted : 'Explore'
   const [popup, show] = useState(''),
     [toast, tell] = useState(''),
     [offline, setOffline] = useState(!navigator.onLine)
@@ -424,7 +426,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
               Clear search · {query}
             </button>
           )}
-          <div className="between mb-5">
+          <div className="between mb-5" aria-live="polite">
             <h1>{page === 'Home feed' ? 'Neighborhood feed' : page}</h1>
             {!!g.id && page === 'Home feed' && (
               <button className="mobile link" onClick={() => go('Explore')}>
@@ -434,7 +436,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
             )}
           </div>
           {result.isLoading ? (
-            <p role="status">Loading neighborhood…</p>
+            <Loading preview>Loading {g.name}…</Loading>
           ) : result.error && page !== 'Explore' && page !== 'Settings' ? (
             <button className="secondary" onClick={refresh}>
               Reload neighborhood
@@ -445,7 +447,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
             <Pages key={g.id + page} v={v} />
           )}
         </main>
-        {!!g.id && <Sidebar v={v} />}
+        {!!g.id && result.data && <Sidebar v={v} />}
       </div>
       {popup === 'menu' && (
         <Dialog title="Menu" close={close}>
@@ -517,9 +519,9 @@ function App() {
     )
   if (!config.data || (signed && home.isPending))
     return (
-      <main className="auth pad panel" role="status">
+      <main className="splash">
         <Brand />
-        <p>Loading your neighborhood…</p>
+        <Loading>Loading your neighborhood…</Loading>
       </main>
     )
   if (!signed || !home.data)

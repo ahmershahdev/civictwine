@@ -1,8 +1,9 @@
 import { z } from 'zod'
-import { safeText, linkError } from './content'
+import { safeText, linkError, allowedContent, moderationError } from './content'
 import { categories } from './model'
 export const id = z.int().positive().max(2147483647)
-export const line = (max: number) => z.string().trim().min(1).max(max).refine(safeText, linkError)
+const evidence = (max: number) => z.string().trim().min(1).max(max).refine(safeText, linkError)
+export const line = (max: number) => evidence(max).refine(allowedContent, moderationError)
 const body = line(2000),
   title = line(100),
   reason = line(500)
@@ -35,14 +36,18 @@ export const command = z.discriminatedUnion('type', [
   action('assign', { id, person: id }),
   action('complete', { id }),
   action('feedback', { id, body: line(500) }),
-  action('report', { id, kind: z.enum(['message', 'post', 'reply', 'request']), reason }),
+  action('report', {
+    id,
+    kind: z.enum(['message', 'post', 'reply', 'request']),
+    reason: evidence(500),
+  }),
   action('resolve', { id, remove: z.boolean() }),
   action('role', {
     id,
     role: z.enum(['moderator', 'resident', 'organizer', 'volunteer', 'manager']),
   }),
   action('ban', { id, reason, days: z.int().min(0).max(365) }),
-  action('appeal', { reason }),
+  action('appeal', { reason: evidence(500) }),
   action('restore', { id }),
   action('join', {}),
   action('invite', {}),

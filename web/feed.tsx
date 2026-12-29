@@ -131,7 +131,7 @@ export function Composer({
         <small id="photo-help" role="status">
           {reading
             ? 'Reading photo…'
-            : 'JPEG, PNG or WebP up to 2 MB. Photos are scanned and compressed before sharing.'}
+            : 'JPEG, PNG or WebP up to 2 MB. 3 upload attempts per 10 minutes.'}
         </small>
         {(error || image || reading) && (
           <button type="button" className="secondary" onClick={() => attach()}>

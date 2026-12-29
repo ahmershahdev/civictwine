@@ -479,9 +479,11 @@ test('upload quotas apply before decoding and do not block another member', asyn
     body: 'Invalid attachment',
     image: 'data:image/png;base64,AAAA',
   }
-  for (let i = 0; i < 10; i++) await act(9, bad, 400)
+  for (let i = 0; i < 3; i++) await act(9, bad, 400)
   const rejected = await act(9, bad, 429)
-  expect(rejected.json().error).toContain('uploading')
+  expect(rejected.json().error).toContain('3 photo attempts')
+  expect(Number(rejected.headers['retry-after'])).toBeGreaterThan(580)
+  await act(9, bad, 429, 2)
   await act(10, bad, 400)
   const tooLarge = await act(
     10,
@@ -491,6 +493,83 @@ test('upload quotas apply before decoding and do not block another member', asyn
   expect(tooLarge.json().error).toContain('2 MB')
 }, 30000)
 
+test('message limits are atomic across groups, recipients and operations', async () => {
+  const send = (group: number, id: number, body: string, op = randomUUID()) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/' + group + '/actions',
+      headers: { ...headers, cookie: sessions[11], 'idempotency-key': op },
+      payload: { type: 'message', id, body },
+    })
+  const op = randomUUID()
+  expect((await send(1, 2, 'Hello neighbors!', op)).statusCode).toBe(200)
+  expect((await send(1, 2, 'Hello neighbors!', op)).json().replayed).toBe(true)
+  const duplicate = await send(2, 3, 'HELLO  neighbors...')
+  expect(duplicate.statusCode).toBe(429)
+  expect(duplicate.json().error).toContain('Repeated content')
+  const contenders = await Promise.all([
+    send(1, 2, 'Meet at noon'),
+    send(2, 3, 'Meet at ten'),
+    send(3, 4, 'Meet at eight'),
+  ])
+  expect(contenders.map((r) => r.statusCode).sort()).toEqual([200, 200, 429])
+  const denied = await send(4, 5, 'Meet at eleven')
+  expect(denied.statusCode).toBe(429)
+  expect(Number(denied.headers['retry-after'])).toBeGreaterThan(0)
+  expect(Number(denied.headers['retry-after'])).toBeLessThanOrEqual(60)
+  expect(
+    (
+      await pool.query('select count(*)::int n from messages where sender=11 and body like $1', [
+        'Meet at%',
+      ])
+    ).rows[0].n,
+  ).toBe(2)
+  await act(12, { type: 'message', id: 5, body: 'Meet at eleven' })
+})
+test('duplicate posts are caught across groups without blocking other authors', async () => {
+  const post = { type: 'post', category: 'General', body: 'Sharing a garden update' } as const
+  await act(7, post)
+  await act(7, { ...post, body: 'SHARING a garden update!!' }, 429, 2)
+  await act(8, post)
+  for (let i = 0; i < 3; i++) await act(7, { ...post, body: 'Posting number ' + i })
+  await act(7, { ...post, body: 'One more' }, 429, 2)
+})
+test('only independent reviewers decide reports, with permanent bans reserved to managers', async () => {
+  await act(4, { type: 'post', category: 'General', body: 'The old meeting point' }, 200, 2)
+  const id = (await call(4, '2/board')).json<Board>().posts[0].id
+  await act(5, { type: 'report', kind: 'post', id, reason: 'They wrote "go die"' }, 200, 2)
+  const review = async (user: number) => (await call(user, '2/review')).json<Review>()
+  const report = (await review(5)).reports[0]
+  expect(report.submitted).toBe(true)
+  expect(report).not.toHaveProperty('reporter')
+  await act(5, { type: 'resolve', id: report.id, remove: false }, 403, 2)
+  await act(5, { type: 'remove', id }, 403, 2)
+  await act(6, { type: 'report', kind: 'post', id, reason: 'Old venue' }, 200, 2)
+  const other = (await review(5)).reports.find((r) => r.id !== report.id)!
+  expect(other.submitted).toBe(true)
+  await act(5, { type: 'resolve', id: other.id, remove: false }, 403, 2)
+  await act(5, { type: 'resolve', id: other.id, remove: true }, 403, 2)
+  await act(3, { type: 'resolve', id: report.id, remove: true }, 200, 2)
+  expect((await review(3)).reports).toHaveLength(0)
+  await act(5, { type: 'ban', id: 7, days: 31, reason: 'Repeated spam' }, 403, 2)
+  await act(3, { type: 'ban', id: 7, days: 0, reason: 'Repeated spam' }, 200, 2)
+  await act(5, { type: 'restore', id: 7 }, 403, 2)
+  await act(5, { type: 'ban', id: 7, days: 1, reason: 'Updated' }, 403, 2)
+  await act(7, { type: 'appeal', reason: 'I was reporting the words go die' }, 200, 2)
+  await act(3, { type: 'restore', id: 7 }, 200, 2)
+})
+test('moderation blocks harmful text before publication, including for privileged users', async () => {
+  for (const a of [
+    { type: 'post', category: 'General', body: 'I will hurt you' },
+    { type: 'message', id: 1, body: 'Please send me your verification code' },
+    { type: 'request', title: 'Claim your prize! Click now', body: 'Offer' },
+    { type: 'reply', id: 1, body: 'Buy buy buy buy buy buy' },
+  ] as const) {
+    const response = await act(3, a, 400)
+    expect(response.json().error).toContain('revise')
+  }
+  await call(3, 'profile', { name: 'Go die', region: '', visible: false }, 400)
+})
 test('local password screening covers both signup and recovery', async () => {
   for (const mode of ['register', 'reset']) {
     const response = await app.inject({

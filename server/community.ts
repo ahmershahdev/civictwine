@@ -1,3 +1,4 @@
+import { limit } from './limits'
 import { audit, check, digest, token, transaction, type DB } from './db'
 import { authorize, visiblePeople } from './read'
 import { activities, neighbor, notify } from './activities'
@@ -36,7 +37,22 @@ async function manage(
         [g, a.id],
       )
     ).rows[0]
-    check(report && report.target !== u, 409, conflict)
+    check(report, 409, conflict)
+    check(
+      report.target !== u && report.reporter !== u,
+      403,
+      'Another reviewer must decide this report.',
+    )
+    check(
+      !(
+        await db.query(
+          'select 1 from reports where community=$1 and kind=$2 and subject=$3 and reporter=$4 and not resolved',
+          [g, report.kind, report.subject, u],
+        )
+      ).rowCount,
+      403,
+      'Another reviewer must decide this report.',
+    )
     if (a.remove) {
       const removal = {
         post: 'update posts set removed=true where id=$1',
@@ -45,13 +61,19 @@ async function manage(
         message: "update messages set body='[Removed]' where id=$1",
       } as const
       await db.query(removal[report.kind as keyof typeof removal], [report.subject])
+      const others = await db.query(
+        'update reports set resolved=true where community=$1 and kind=$2 and subject=$3 and not resolved returning reporter',
+        [g, report.kind, report.subject],
+      )
+      for (const { reporter } of others.rows)
+        await notify(db, g, reporter, 'A moderator reviewed your report.')
     }
     await notify(db, g, report.reporter, 'A moderator reviewed your report.')
     return
   }
   const target = (
     await db.query(
-      'select role,pending,until_at>now() suspended from members where community=$1 and person=$2 for update',
+      'select role,pending,until_at>now() suspended,not isfinite(until_at) permanent from members where community=$1 and person=$2 for update',
       [g, a.id],
     )
   ).rows[0]
@@ -78,7 +100,7 @@ async function manage(
     check(!target.suspended, 409, 'Restore membership before assigning a role.')
     await db.query('update members set role=$3 where community=$1 and person=$2', [...pair, a.role])
   } else if (a.type === 'ban') {
-    check(role === 'manager' || a.days > 0)
+    check(role === 'manager' || (a.days > 0 && a.days <= 30 && !target.suspended))
     await db.query(
       `update members set reason=$3,appeal=null,until_at=case when $4::int=0 then 'infinity'::timestamptz else now()+$4::int*interval '1 day' end where community=$1 and person=$2`,
       [...pair, a.reason, a.days],
@@ -108,11 +130,14 @@ async function manage(
     )
     for (const row of released.rows)
       await notify(db, g, row.author, 'Your request is open for offers again.')
-  } else
+  } else {
+    check(role === 'manager' || !target.permanent)
+    check(target.suspended, 409, conflict)
     await db.query(
       'update members set until_at=null,reason=null,appeal=null where community=$1 and person=$2',
       pair,
     )
+  }
 }
 async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
   const group = (await db.query('select private from communities where id=$1 for update', [g]))
@@ -149,6 +174,7 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
     case 'resolve':
       return manage(db, g, u, role, a)
     case 'post': {
+      await limit(u, 'post', a.body)
       const post = (
         await db.query(
           'insert into posts(community,author,body,category) values($1,$2,$3,$4) returning id',
@@ -170,11 +196,23 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
       check(post, 404, 'Post unavailable.')
       if (a.type === 'remove') {
         check(post.author === u || canReview(role))
+        if (post.author !== u)
+          check(
+            !(
+              await db.query(
+                "select 1 from reports where community=$1 and kind='post' and subject=$2 and reporter=$3 and not resolved",
+                [g, a.id, u],
+              )
+            ).rowCount,
+            403,
+            'Another reviewer must decide this report.',
+          )
         await db.query('update posts set removed=true where id=$1', [a.id])
         return
       }
       if (post.author !== u) await neighbor(db, g, u, post.author)
       if (a.type === 'reply') {
+        await limit(u, 'reply', a.body)
         await db.query('insert into replies(post,author,body) values($1,$2,$3)', [a.id, u, a.body])
         if (post.author !== u) await notify(db, g, post.author, 'A neighbor replied to your post.')
       } else
@@ -204,6 +242,7 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
       return
     case 'message':
       await neighbor(db, g, u, a.id)
+      await limit(u, 'message', a.body)
       await db.query('insert into messages(community,sender,recipient,body) values($1,$2,$3,$4)', [
         g,
         u,
@@ -238,6 +277,7 @@ async function apply(db: DB, u: number, g: number, a: Command, image?: Buffer) {
           target.author !== u &&
           (await visiblePeople(db, u, g)).some((p) => p.id === target.author),
       )
+      await limit(u, 'report')
       await db.query(
         'insert into reports(community,reporter,kind,subject,target,reason) values($1,$2,$3,$4,$5,$6) on conflict do nothing',
         [g, u, a.kind, a.id, target.author, a.reason],

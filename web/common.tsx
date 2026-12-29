@@ -198,6 +198,31 @@ export function Form({
     </form>
   )
 }
+export function Loading({ children, preview = false }: { children: ReactNode; preview?: boolean }) {
+  return (
+    <div className="loading" role="status">
+      <div className="load-label">
+        <span aria-hidden="true" className="load-dots">
+          <i />
+          <i />
+          <i />
+        </span>
+        {children}
+      </div>
+      {preview && (
+        <div className="panel pad placeholders" aria-hidden="true">
+          <div className="row">
+            <i />
+            <i />
+          </div>
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
+    </div>
+  )
+}
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="panel empty">{children}</p>
 }

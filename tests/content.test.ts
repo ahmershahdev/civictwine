@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { safeText } from '../shared/content'
+import { safeText, allowedContent } from '../shared/content'
 import { missingPage } from '../server/missing'
 test('only accepts well-formed public HTTPS links as text', () => {
   for (const value of [
@@ -31,6 +31,27 @@ test('only accepts well-formed public HTTPS links as text', () => {
     'https://a.com https://localhost',
   ])
     expect(safeText(value), value).toBe(false)
+})
+test('local moderation distinguishes direct abuse and solicitation from safety advice', () => {
+  for (const text of [
+    'I will hurt you!',
+    'SEND ME YOUR PASSWORD',
+    'share your OTP',
+    'Go die',
+    'win win win win win win',
+    '!!!',
+    'https://a.org https://b.org https://c.org',
+    'CLAIM YOUR PRIZE. Click here',
+  ])
+    expect(allowedContent(text), text).toBe(false)
+  for (const text of [
+    'Never share your verification code.',
+    'Will you help with the garden?',
+    '👍',
+    'سلام',
+    'https://a.org https://b.org',
+  ])
+    expect(allowedContent(text), text).toBe(true)
 })
 test('missing documents have no app bootstrap', () => {
   const page = missingPage(

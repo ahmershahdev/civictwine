@@ -5,13 +5,13 @@ This record describes the local development build on Windows with Node 22.19.0, 
 | Final local check | Outcome |
 | --- | --- |
 | TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
-| Vitest domain, integration and media tests | 33 passed |
+| Vitest domain, integration and media tests | 39 passed |
 | Native Jest component and adapter tests | 6 passed |
-| Playwright desktop, narrow menu and manager flows | 24 passed across Chromium, Firefox and WebKit |
-| Branch coverage across 29 application modules | 834 of 1,129 branches, 73.87% |
-| Lines, statements and functions | 77.59%, 76.75% and 68.62% respectively |
+| Playwright desktop, narrow menu and manager flows | 27 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 30 application modules | 870 of 1,175 branches, 74.04% |
+| Lines, statements and functions | 78.13%, 77.27% and 69.11% respectively |
 
-The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after password screening and abuse controls. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
+The [test summary](evidence/test-summary.txt) combines the isolated browser and native runs with a fresh API coverage run after the moderation and spam controls. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. Migration, seed and process startup run outside the unit-test process and remain in the totals with zero measured coverage. Several UI branches and infrastructure failure paths also remain uncovered.
 
 ## Milestone assessment
 
@@ -44,6 +44,14 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 | `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
 | `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of five counts | Docker Compose PostgreSQL |
 | `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
+
+## Navigation and community safety
+
+Inspected the [moderator panel](evidence/moderator.webp) at 320, 390, 768 and 1440 pixels. The four controls fit one row at 390 pixels and a two-column grid at 320 pixels. The demo moderator could choose one, seven or thirty days, with no permanent ban option or role selector.
+
+A Firefox photo-recovery submission exceeded the client timeout during the Docker rebuild. Its trace showed a failed network request after about 20 seconds. All nine Firefox journeys passed on a separate rerun with the original timeout. The initial native sign-in test timed out during concurrent verification. The unchanged suite passed on rerun. An axe check found that the chat back button omitted the visible name from its accessible label. The corrected label includes both the name and action.
+
+The [loading screen](evidence/loading.webp) shows the group response delayed at 390 pixels in Dark mode. The browser checks hold the board request, emulate reduced motion and use the keyboard to open chat. They exercise a rejected credential request and simulate a throttled response to check draft recovery. API tests exercise real Redis limits, concurrent attempts across groups, duplicate text, replay, permanent bans and independent report review.
 
 ## Content and recovery checks
 
@@ -109,7 +117,7 @@ In 14 Docker stats samples per service, the highest observed CPU and memory valu
 
 ## Targeted mutation checks
 
-Run `node scripts/mutations.mjs` from the root. All seven changes were detected by the expected assertions in isolated copies. The probes changed two role checks, two RSVP boundary comparisons, a reason length limit, strict command fields and a local hostname restriction. Other modules have no mutation score.
+Run `node scripts/mutations.mjs` from the root. The reason-length probe initially survived when appeals and suspension reasons gained separate validation. A regression test now checks both sides of the 500-character limit for reports, suspensions and appeals. All seven changes were detected by the expected assertions in isolated copies. The probes changed two role checks, two RSVP boundary comparisons, a reason length limit, strict command fields and a local hostname restriction. Other modules have no mutation score.
 
 ## Coverage and reproducibility
 

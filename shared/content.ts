@@ -48,3 +48,27 @@ export function safeText(value: string) {
   }
   return true
 }
+
+export const moderationError =
+  'Please revise this text. Threats, targeted abuse, requests for passwords or codes, and repeated promotions are blocked.'
+
+export function allowedContent(value: string) {
+  const text = value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\p{Cf}/gu, '')
+  if (!/[\p{L}\p{N}\p{So}]/u.test(text)) return false
+  if ((text.match(/https:\/\//g) ?? []).length > 2) return false
+  if (/([^\s])\1{11,}/u.test(text) || /\b([\p{L}\p{N}]{2,})(?:[\s!?,.]+\1){5,}\b/u.test(text))
+    return false
+  const words = text
+    .replace(/['’]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+  return ![
+    /\b(?:i will|ill|im going to|we will|we are going to) (?:kill|hurt|shoot|stab|attack) (?:you|your family|everyone)\b/,
+    /\b(?:kill yourself|go die|(?:you are|youre) (?:worthless|human trash))\b/,
+    /^(?:please )?(?:send|give|share|tell|dm|message|text) (?:me |us )?(?:your |the )?(?:password|pin code|otp|one time code|verification code|recovery code)\b/,
+    /\b(?:guaranteed (?:profit|returns)|double your money|claim your (?:free )?prize)\b.*\b(?:click|deposit|invest|crypto|https|dm)\b/,
+  ].some((rule) => rule.test(words))
+}
