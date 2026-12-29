@@ -507,6 +507,8 @@ The [local k6 run](evidence/k6.txt) made 267 HTTP requests including setup. All 
 
 The thresholds are p95 under 1.2 seconds per phase, fewer than 1% failed HTTP requests and more than 99% successful assertions. This run does not identify a breaking point. Two follow-up runs on the rebuilt container exceeded latency thresholds. During browser testing, 230 checks passed in 241 HTTP requests. Load, ramp and spike p95 reached 1.46 s, 1.32 s and 3.05 s. With browser testing stopped, 250 checks passed in 261 HTTP requests, but load and spike p95 reached 1.77 s and 2.34 s. Neither run had failed HTTP requests. The latency target is not reliably met on this host. Long-duration soak, CPU profiling, peak memory and queue lag remain unmeasured.
 
+The [final Docker run](evidence/k6-runtime.txt) on Node 22.24.0 passed the six phases with 267 requests, 256 successful checks and no failed requests. The p95 results in milliseconds were 51.14 for smoke, 138.41 for baseline, 404.99 for load, 63.68 for ramp, 564.74 for spike and 32.97 for steady reads. ClamAV was active and local browser testing was idle. The runs do not isolate the effect of the runtime update.
+
 A PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)` check on the group 1 post ID cursor used an index-only scan of `feed` with four returned rows, four heap fetches and two shared-buffer hits. Planning took 12.378 ms and execution took 0.297 ms. This small seeded query does not measure full board latency.
 
 ## Coverage and reproducibility
