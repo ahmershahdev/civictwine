@@ -1,3 +1,4 @@
+import { HeldItem } from './held'
 import { photoLimit, photoTypes } from '../shared/content'
 import { useRef, useState } from 'react'
 import {
@@ -76,7 +77,7 @@ export function Composer({
         label="Post to community"
         disabled={reading || !!error}
         submit={async (f) => {
-          await v.run({
+          const result = await v.run({
             type: 'post',
             category: f.category as (typeof categories)[number],
             body: f.body,
@@ -84,7 +85,7 @@ export function Composer({
           })
           close()
           v.go('Home feed')
-          v.tell('Posted to ' + v.g.name + '.')
+          if (!result.held && !result.replayed) v.tell('Posted to ' + v.g.name + '.')
         }}
       >
         <div className="row">
@@ -359,6 +360,7 @@ export function Feed({ v, open }: { v: View; open: (photo: boolean) => void }) {
           </div>
         </div>
       )}
+      {!saved && v.board.pending.map((item) => <HeldItem v={v} item={item} key={item.id} />)}
       <div className="between tabs">
         <div className="row">
           {['All posts', 'Following', 'Popular'].map((t) => (

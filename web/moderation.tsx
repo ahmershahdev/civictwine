@@ -1,3 +1,4 @@
+import { HeldItem } from './held'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Select, Loading, api, Dialog, Form, time, type View } from './common'
@@ -51,6 +52,22 @@ export function Moderation({ v }: { v: View }) {
       </div>
       {mode === 'Reports' && (
         <>
+          <div>
+            <h3>Automated checks</h3>
+            <small>
+              {data.held.length
+                ? 'Review these private submissions before members can see them.'
+                : 'No submissions waiting for your review.'}
+            </small>
+          </div>
+          {data.held.map((item) => (
+            <HeldItem
+              key={item.id}
+              item={item}
+              v={v}
+              author={data.members.find((m) => m.id === item.author)?.name || 'Group member'}
+            />
+          ))}
           <h3>
             {data.reports.length} open {data.reports.length === 1 ? 'report' : 'reports'}
           </h3>
@@ -158,7 +175,10 @@ export function Moderation({ v }: { v: View }) {
               <strong>{a.action.replace('role:', 'Assigned role · ')}</strong>
               <p>
                 By <bdi>{data.members.find((m) => m.id === a.actor)?.name ?? 'Former member'}</bdi>
-                {a.target && a.action !== 'resolve' && (
+                {a.target &&
+                  ['publish', 'decline', 'withdraw'].includes(a.action) &&
+                  ' · Submission #' + a.target}
+                {a.target && !['resolve', 'publish', 'decline', 'withdraw'].includes(a.action) && (
                   <>
                     {' '}
                     · For{' '}

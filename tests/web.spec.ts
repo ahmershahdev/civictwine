@@ -424,3 +424,78 @@ test('loading states, reduced motion and message rejection preserve the draft', 
   await expect(field).toHaveValue('Here is a new draft')
   await checkAccessibility(page)
 })
+
+test('private review allows withdrawal, explains declines and publishes only with a second person', async ({
+  page,
+}, info) => {
+  await page.goto('/')
+  const main = page.locator('main')
+  const modal = page.getByRole('dialog')
+  const nav = (name: string) =>
+    page.getByRole('navigation').getByRole('button', { name, exact: true })
+  const submit = async (body: string) => {
+    await page.getByRole('button', { name: 'Create post', exact: true }).click()
+    await modal.locator('textarea').fill(body)
+    await modal.getByRole('button', { name: 'Post to community' }).click()
+    await expect(modal).toHaveCount(0)
+    await expect(main.locator('.held').filter({ hasText: body })).toBeVisible()
+    await expect(main.locator('article').filter({ hasText: body })).toHaveCount(0)
+  }
+  const capture = async (name: string) => {
+    await checkAccessibility(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      page.viewportSize()!.width,
+    )
+    if (info.project.name === 'chromium')
+      await page.screenshot({ path: 'test-results/' + name + '.png', animations: 'disabled' })
+  }
+  const body = 'Saturday walk route https://bit.ly/walk-' + info.project.name
+  await submit(body)
+  await capture('pending')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await capture('pending-small')
+  await main.getByText('Withdraw', { exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  const switchUser = async (label: string) => {
+    await nav('Settings').click()
+    await main.getByText('Sign out').click()
+    await main.getByLabel('Demo profile').selectOption({ label })
+    await main.getByText('Open local demo').click()
+    await expect(main.locator('article').first()).toBeVisible()
+  }
+  await switchUser('Marcus Reed')
+  await expect(main).not.toContainText(body)
+  await nav('Moderation').click()
+  const held = main.locator('.held').filter({ hasText: body })
+  await expect(held).toBeVisible()
+  await capture('automated-review')
+  await page.setViewportSize({ width: 320, height: 780 })
+  await capture('automated-small')
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await nav('Settings').click()
+  await page.getByLabel('Appearance').selectOption('dark')
+  await nav('Moderation').click()
+  await expect(held).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await capture('automated-dark')
+  await held.getByText('Decline', { exact: true }).click()
+  await modal.getByText('Confirm decline').click()
+  await expect(modal.locator('textarea:invalid')).toBeVisible()
+  await modal.getByLabel('Reason for declining').fill('Please use the full address.')
+  await page.keyboard.press('Escape')
+  const publish = held.getByText('Publish', { exact: true })
+  await publish.focus()
+  await page.keyboard.press('Enter')
+  await modal.getByText('Confirm publish').click()
+  await expect(held).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await nav('Home feed').click()
+  await expect(main.locator('article').filter({ hasText: body })).toHaveCount(1)
+  await submit('Please send gift cards for the event')
+  await capture('pending-dark')
+  await main.getByText('Withdraw', { exact: true }).click()
+  await modal.getByText('Confirm withdraw').click()
+  await expect(main.locator('.held')).toHaveCount(0)
+})
