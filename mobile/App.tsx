@@ -1,3 +1,4 @@
+import { encodedPhotoLimit } from '../shared/content'
 import { useState, useEffect, useRef } from 'react'
 import {
   AppState,
@@ -225,7 +226,8 @@ function Neighborhood() {
     })
     if (result.canceled) return
     const bytes = result.assets[0].base64
-    if (!bytes || bytes.length > 2650000) throw Error('Choose a smaller photo.')
+    if (!bytes || bytes.length > encodedPhotoLimit)
+      throw Error('Choose a photo no larger than 2 MB.')
     attach('data:image/jpeg;base64,' + bytes)
   }
   async function locate() {

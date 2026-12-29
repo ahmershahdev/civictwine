@@ -291,3 +291,63 @@ test('manager reviews a report, creates an invitation and schedules an event', a
   await modal.getByText('Create event').click()
   await expect(main.getByText('Weekly walk ' + info.project.name)).toHaveCount(2)
 })
+
+test('a missing page is private, accessible and links home', async ({ page }) => {
+  const response = await page.goto('/broken/neighborhood?secret=never-reflect')
+  expect(response?.status()).toBe(404)
+  expect(response?.headers()['x-robots-tag']).toContain('noindex')
+  await expect(page).toHaveTitle(/Page not found/)
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  expect(await page.content()).not.toContain('never-reflect')
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Back to home' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Create post', exact: true })).toBeVisible()
+})
+test('image interaction restrictions and attachment errors preserve the draft', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const create = page.getByRole('button', { name: 'Create post', exact: true })
+  await create.click()
+  const dialog = page.getByRole('dialog')
+  const photo = dialog.locator('img').first()
+  for (const action of ['contextmenu', 'dragstart', 'selectstart']) {
+    expect(
+      await photo.evaluate(
+        (el, event) => el.dispatchEvent(new Event(event, { cancelable: true, bubbles: true })),
+        action,
+      ),
+    ).toBe(false)
+  }
+  const file = dialog.locator('input[type=file]')
+  const body = dialog.locator('textarea')
+  const post = dialog.getByRole('button', { name: 'Post to community' })
+  await body.fill('Community picnic')
+  await file.setInputFiles({
+    name: 'large.png',
+    mimeType: 'image/png',
+    buffer: Buffer.alloc(2000001),
+  })
+  await expect(post).toBeDisabled()
+  await expect(dialog.getByRole('alert')).toContainText('2 MB')
+  await file.setInputFiles({
+    name: 'fake.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('not an image'),
+  })
+  await post.click()
+  await expect(dialog.getByRole('alert')).toContainText('damaged')
+  await dialog.getByRole('button', { name: 'Remove photo' }).click()
+  await expect(body).toHaveValue('Community picnic')
+  await body.fill('See https://127.0.0.1/private')
+  await post.click()
+  await expect(dialog.getByRole('alert')).toContainText('HTTPS')
+  await body.fill('Community picnic at https://example.org/park')
+  await post.click()
+  await expect(dialog).toHaveCount(0)
+  const first = page.locator('article').first()
+  await expect(first).toContainText('Community picnic')
+  await expect(first.locator('a')).toHaveCount(0)
+})

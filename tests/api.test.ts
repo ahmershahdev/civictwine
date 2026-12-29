@@ -426,3 +426,14 @@ test.each([5, 10])(
     expect((await board(12)).requests.find((t) => t.id === request)?.feedback).toBe('Thank you')
   },
 )
+
+test('rejects unsafe links across posts, messages and profiles without saving them', async () => {
+  const body = 'See javascript:alert(1)'
+  const result = await act(1, { type: 'post', category: 'General', body }, 400)
+  expect(result.json().error).toContain('HTTPS')
+  await act(1, { type: 'message', id: 2, body: 'https://me@example.org' }, 400)
+  await call(1, 'profile', { name: 'Sofia', region: 'http://localhost', visible: true }, 400)
+  const missing = await app.inject({ url: '/api/no-such-route', headers: { accept: 'text/html' } })
+  expect(missing.statusCode).toBe(404)
+  expect(missing.headers['content-type']).toContain('application/json')
+})

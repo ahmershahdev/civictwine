@@ -1,20 +1,19 @@
 import { z } from 'zod'
+import { safeText, linkError } from './content'
 import { categories } from './model'
 export const id = z.int().positive().max(2147483647)
-export const line = (max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(max)
-    .refine((value) => !value.includes('\0'))
+export const line = (max: number) => z.string().trim().min(1).max(max).refine(safeText, linkError)
 const body = line(2000),
   title = line(100),
   reason = line(500)
 const action = <T extends string, S extends z.ZodRawShape>(type: T, fields: S) =>
   z.strictObject({ type: z.literal(type), ...fields })
 export const command = z.discriminatedUnion('type', [
-  action('post', { body, category: z.enum(categories), image: z.string().max(2800000).optional() }),
+  action('post', {
+    body,
+    category: z.enum(categories),
+    image: z.string().min(1).max(2800000).optional(),
+  }),
   action('react', { id, kind: z.enum(['save', 'like']), active: z.boolean() }),
   action('reply', { id, body }),
   action('remove', { id }),

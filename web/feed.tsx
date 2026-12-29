@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { photoLimit, photoTypes } from '../shared/content'
+import { useRef, useState } from 'react'
 import {
   Bookmark,
   Heart,
@@ -28,7 +29,6 @@ import {
   time,
   date,
   type View,
-  NetworkError,
 } from './common'
 
 export function Composer({
@@ -43,18 +43,30 @@ export function Composer({
   const [image, setImage] = useState<string>(),
     [error, setError] = useState(''),
     [reading, setReading] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const current = useRef<FileReader | null>(null)
   function attach(file?: File) {
+    current.current?.abort()
+    setReading(false)
     setImage(undefined)
     setError('')
-    if (!file) return
-    if (file.size > 2000000) {
-      setError('Choose an image under 2 MB.')
+    if (!file) {
+      if (input.current) input.current.value = ''
+      return
+    }
+    if (!file.size || !photoTypes.includes(file.type)) {
+      setError('Choose a non-empty JPEG, PNG or WebP photo.')
+      return
+    }
+    if (file.size > photoLimit) {
+      setError('Choose a photo no larger than 2 MB.')
       return
     }
     const reader = new FileReader()
+    current.current = reader
     setReading(true)
     reader.onload = () => setImage(String(reader.result))
-    reader.onerror = () => setError('Could not read this file.')
+    reader.onerror = () => setError('Could not read this photo. Choose another file.')
     reader.onloadend = () => setReading(false)
     reader.readAsDataURL(file)
   }
@@ -62,8 +74,8 @@ export function Composer({
     <Dialog title="Create post" close={close}>
       <Form
         label="Post to community"
+        disabled={reading || !!error}
         submit={async (f) => {
-          if (error || reading) throw new NetworkError('Check your photo before posting.', 400)
           await v.run({
             type: 'post',
             category: f.category as (typeof categories)[number],
@@ -105,7 +117,9 @@ export function Composer({
           <input
             type="file"
             data-initial-focus={photo}
-            accept="image/jpeg,image/webp,image/png"
+            ref={input}
+            aria-describedby="photo-help"
+            accept={photoTypes.join(',')}
             onChange={(e) => attach(e.target.files?.[0])}
           />
         </label>
@@ -114,7 +128,16 @@ export function Composer({
             {error}
           </p>
         )}
-        {image && <img src={image} className="preview" alt="Attachment preview" />}
+        <small id="photo-help" role="status">
+          {reading
+            ? 'Reading photo…'
+            : 'JPEG, PNG or WebP up to 2 MB. Photos are scanned and compressed before sharing.'}
+        </small>
+        {(error || image || reading) && (
+          <button type="button" className="secondary" onClick={() => attach()}>
+            Remove photo
+          </button>
+        )}
       </Form>
     </Dialog>
   )

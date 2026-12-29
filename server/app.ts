@@ -27,7 +27,9 @@ import { authorize, board, home, feed, review, visiblePeople } from './read'
 import { execute } from './community'
 import { neighbor } from './activities'
 import type { Message } from '../shared/model'
+import { missingPage } from './missing'
 import { screen } from './media'
+import { linkError } from '../shared/content'
 import { command, id } from '../shared/commands'
 
 const groupParam = z.object({ group: z.coerce.number().pipe(id) })
@@ -39,7 +41,7 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
     bodyLimit: 16384,
   })
   await app.register(cookie)
-  await app.register(compress)
+  await app.register(compress, { globalDecompression: false })
   await app.register(rate, { max: 360, timeWindow: 60000, redis, nameSpace: prefix + 'ip:' })
   app.addHook('onRequest', async (req, reply) => {
     reply.headers({
@@ -54,6 +56,7 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
     })
     if (secure) reply.header('strict-transport-security', 'max-age=31536000')
     if (req.method !== 'GET' && req.method !== 'HEAD') {
+      check(!req.headers['content-encoding'], 415, 'Send uncompressed JSON.')
       const browser = req.headers.origin === origin
       check(
         (browser ||
@@ -62,7 +65,7 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
             !req.cookies.civic &&
             !req.cookies['__Host-civic'])) &&
           req.headers['x-civic'] === '1' &&
-          req.headers['content-type']?.startsWith('application/json'),
+          req.headers['content-type']?.split(';')[0].trim().toLowerCase() === 'application/json',
         403,
         'Unsupported request origin.',
       )
@@ -74,17 +77,19 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
       console.error(JSON.stringify({ request: req.id, status, code: e.code ?? e.name }))
     reply.code(status).send({
       error:
-        e instanceof Failure
-          ? e.message
-          : status === 400
-            ? 'Check your entries and try again.'
-            : status === 409
-              ? 'This record already exists.'
-              : status === 429
-                ? 'Too many requests. Try again later.'
-                : status === 413
-                  ? 'Upload is too large.'
-                  : 'Service unavailable. Try again.',
+        e instanceof z.ZodError && e.issues.some((issue) => issue.message === linkError)
+          ? linkError
+          : e instanceof Failure
+            ? e.message
+            : status === 400
+              ? 'Check your entries and try again.'
+              : status === 409
+                ? 'This record already exists.'
+                : status === 429
+                  ? 'Too many requests. Try again later.'
+                  : status === 413
+                    ? 'Upload is too large.'
+                    : 'Service unavailable. Try again.',
       request: req.id,
     })
   })
@@ -159,6 +164,10 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
     let image: Buffer | undefined
     if (action.type === 'post' && action.image) {
       await transaction((db) => authorize(db, u, group), true)
+      const quota = prefix + 'upload:' + u
+      const uploads = await redis.incr(quota)
+      if (uploads === 1) await redis.expire(quota, 60)
+      check(uploads <= 10, 429, 'Wait a minute before uploading another photo.')
       image = await screen(action.image, scannerPort)
     }
     const result = await execute(u, group, action, op, req.id, image)
@@ -183,7 +192,11 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
       ).rows[0]?.content
     }, true)
     check(content, 404, 'Image unavailable.')
-    return reply.type('image/webp').send(content)
+    return reply
+      .header('content-disposition', 'inline; filename="photo.webp"')
+      .header('cross-origin-resource-policy', 'same-origin')
+      .type('image/webp')
+      .send(content)
   })
   const clients = new Map<number, Set<import('node:http').ServerResponse>>()
   const sub = redis.duplicate()
@@ -221,16 +234,30 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
     sub.disconnect()
   })
   if (existsSync('dist/index.html')) {
-    app.get('/', async (_, reply) => {
+    const html = readFileSync('dist/index.html', 'utf8')
+    const notFound = missingPage(html)
+    function render(reply: import('fastify').FastifyReply, page: string) {
       const nonce = token()
-      const html = readFileSync('dist/index.html', 'utf8')
       reply.header(
         'content-security-policy',
         `default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'nonce-${nonce}'; img-src 'self' data: blob:`,
       )
       return reply
         .type('text/html; charset=utf-8')
-        .send(html.replaceAll('<script ', '<script nonce="' + nonce + '" '))
+        .send(page.replaceAll('<script ', '<script nonce="' + nonce + '" '))
+    }
+    app.get('/', async (_, reply) => render(reply, html))
+    app.setNotFoundHandler((req, reply) => {
+      reply.code(404)
+      const path = req.url.split('?')[0]
+      if (
+        (req.method === 'GET' || req.method === 'HEAD') &&
+        !/^\/(api|assets)(\/|$)/.test(path) &&
+        req.headers.accept?.includes('text/html')
+      ) {
+        return render(reply, notFound)
+      }
+      return reply.send({ error: 'Not found.', request: req.id })
     })
     await app.register(assets, {
       root: resolve('dist'),
