@@ -184,7 +184,9 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
     window.addEventListener('offline', sync)
     const events = g.id ? new EventSource('/api/' + g.id + '/updates') : null
     let timer: ReturnType<typeof setTimeout>
-    if (events)
+    if (events) {
+      events.onopen = () =>
+        void cache.invalidateQueries({ queryKey: key }, { cancelRefetch: false })
       events.onmessage = () => {
         clearTimeout(timer)
         timer = setTimeout(
@@ -192,6 +194,7 @@ function Workspace({ home, logout }: { home: Home; logout: () => Promise<void> }
           250,
         )
       }
+    }
     return () => {
       clearTimeout(timer)
       events?.close()

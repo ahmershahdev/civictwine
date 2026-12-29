@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:net'
+import { readFile } from 'node:fs/promises'
 import { beforeAll, afterAll, expect, test } from 'vitest'
 import { pool, redis, origin, check } from '../server/db'
 import { build } from '../server/app'
@@ -6,6 +8,10 @@ import { dispatch } from '../server/worker'
 import type { Board, Home, Review } from '../shared/model'
 import type { Command } from '../shared/commands'
 let app: Awaited<ReturnType<typeof build>>
+const scanner = createServer((socket) => {
+  socket.resume()
+  socket.once('end', () => socket.end('stream: OK\0'))
+})
 const sessions: string[] = []
 const headers = { origin, 'x-civic': '1', 'content-type': 'application/json' }
 async function call(
@@ -33,11 +39,15 @@ beforeAll(async () => {
     403,
     'Use npm test with the disposable database.',
   )
-  app = await build()
+  await new Promise<void>((resolve) => scanner.listen(0, '127.0.0.1', resolve))
+  const address = scanner.address()
+  if (!address || typeof address === 'string') throw Error('Scanner stub did not bind')
+  app = await build({ scannerPort: address.port })
   for (let i = 1; i <= 12; i++)
     sessions[i] = (await call(0, 'demo', { id: i })).headers['set-cookie']!.toString().split(';')[0]
 })
 afterAll(async () => {
+  scanner.close()
   await app?.close()
   redis.disconnect()
   await pool.end()
@@ -121,6 +131,24 @@ test('idempotent posting and stable pagination while new posts arrive', async ()
   )
   await act(1, { ...post, image: 'data:text/html;base64,AAAA' }, 400)
 })
+test('a scanned photo is restricted to readers who can still see its post', async () => {
+  const image =
+    'data:image/webp;base64,' + (await readFile('public/neighbor1.webp')).toString('base64')
+  await act(2, { type: 'post', category: 'General', body: 'Today at the park', image })
+  const post = (await board(6)).posts[0]
+  expect(post.image).toBe(true)
+  const route = '1/image/' + post.id
+  const reply = await call(6, route)
+  expect(reply.headers['content-type']).toBe('image/webp')
+  expect(reply.headers['cache-control']).toContain('no-store')
+  await call(0, route, undefined, 401)
+  await call(6, '2/image/' + post.id, undefined, 404)
+  await act(6, { type: 'relationship', kind: 'block', id: 2 })
+  await call(6, route, undefined, 404)
+  await act(6, { type: 'relationship', kind: 'clear', id: 2 })
+  await act(2, { type: 'remove', id: post.id })
+  await call(6, route, undefined, 404)
+})
 test('chat is scoped, unread state and blocks work both ways', async () => {
   await act(1, { type: 'message', id: 2, body: '☀️ Hi!' })
   const message = (await board(2)).messages.at(-1)!
@@ -134,6 +162,31 @@ test('chat is scoped, unread state and blocks work both ways', async () => {
   expect((await board(1)).people.some((p) => p.id === 2)).toBe(false)
   await act(2, { type: 'relationship', kind: 'clear', id: 1 })
   await dispatch()
+})
+test('conversation history resumes from a cursor and rejects blocked or unrelated readers', async () => {
+  await pool.query(
+    "insert into messages(community,sender,recipient,body) select 1,6,8,'History '||n from generate_series(1,55) n",
+  )
+  const recent = (await call(8, '1/messages?peer=6')).json<Board['messages']>()
+  expect(recent).toHaveLength(50)
+  expect(recent[0].body).toBe('History 6')
+  await act(6, { type: 'message', id: 8, body: 'New today' })
+  const earlier = (await call(8, '1/messages?peer=6&before=' + recent[0].id)).json<
+    Board['messages']
+  >()
+  expect(earlier.map((m) => m.body)).toEqual([
+    'History 1',
+    'History 2',
+    'History 3',
+    'History 4',
+    'History 5',
+  ])
+  expect((await call(6, '1/messages?peer=8')).json().at(-1).body).toBe('New today')
+  expect((await call(7, '1/messages?peer=6')).json()).toEqual([])
+  await call(6, '6/messages?peer=8', undefined, 403)
+  await act(6, { type: 'relationship', id: 8, kind: 'block' })
+  await call(8, '1/messages?peer=6', undefined, 403)
+  await act(6, { type: 'relationship', id: 8, kind: 'clear' })
 })
 test('rules, roles, permission changes, moderation, and profile exports', async () => {
   const result = await call(4, 'groups', {
@@ -149,6 +202,10 @@ test('rules, roles, permission changes, moderation, and profile exports', async 
   await act(7, { type: 'join' }, 200, g)
   await act(4, { type: 'approve', id: 7 }, 200, g)
   await act(4, { type: 'role', id: 7, role: 'organizer' }, 200, g)
+  const grants = (await call(4, g + '/review')).json<Review>().audit
+  expect(grants[0]).toMatchObject({ actor: 4, target: 7, action: 'role:organizer', verified: true })
+  expect(grants[0]).not.toHaveProperty('seal')
+  await call(7, g + '/review', undefined, 403)
   expect((await call(7, g + '/board')).json<Board>().people.find((p) => p.id === 7)?.role).toBe(
     'organizer',
   )
@@ -203,6 +260,81 @@ test('password verification, reset, sign-out and invalidated sessions', async ()
   await call(15, 'home', undefined, 401)
   await call(16, 'logout', {})
   await call(16, 'home', undefined, 401)
+})
+test('role grants, invitations and visibility respect membership state', async () => {
+  const group = (
+    await call(3, 'groups', {
+      name: 'Community workshop',
+      region: 'West',
+      rules: 'Bring tools',
+      private: true,
+    })
+  ).json().id
+  await act(7, { type: 'join' }, 403, group)
+  const invitation = (await act(3, { type: 'invite' }, 200, group)).json()
+  const claims = await Promise.all(
+    [7, 8].map((user) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/redeem',
+        payload: invitation,
+        headers: { ...headers, cookie: sessions[user] },
+      }),
+    ),
+  )
+  expect(claims.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([200, 400])
+  const member = claims[0].statusCode === 200 ? 7 : 8
+  await act(3, { type: 'role', id: member, role: 'volunteer' }, 200, group)
+  await act(member, { type: 'role', id: 3, role: 'resident' }, 403, group)
+  await call(member, 'profile', { name: 'Volunteer', region: 'West', visible: true })
+  const read = async () =>
+    (await call(3, group + '/board')).json<Board>().people.find((p) => p.id === member)
+  expect(await read()).toMatchObject({ role: 'volunteer', region: 'West' })
+  await call(member, 'profile', { name: 'Volunteer', region: 'West', visible: false })
+  expect((await read())?.region).toBe('')
+  await act(3, { type: 'ban', id: member, days: 0, reason: 'Review' }, 200, group)
+  await act(3, { type: 'role', id: member, role: 'manager' }, 409, group)
+  await call(member, group + '/board', undefined, 403)
+  await act(member, { type: 'appeal', reason: 'Please check' }, 200, group)
+  await act(member, { type: 'appeal', reason: 'Duplicate' }, 403, group)
+  await act(3, { type: 'restore', id: member }, 200, group)
+  expect((await read())?.role).toBe('volunteer')
+})
+test('scheduling preserves local time and suspensions release active commitments', async () => {
+  const event = {
+    type: 'event',
+    title: 'Spring workshop',
+    place: 'Park',
+    starts: '2035-03-04T18:00:00.000Z',
+    weeks: 2,
+    capacity: 1,
+    timeZone: 'America/Los_Angeles',
+  } as const
+  await act(2, { ...event, timeZone: 'Invalid/Zone' }, 400)
+  await act(2, event)
+  const dates = (await board(1)).events.filter((e) => e.title === event.title)
+  expect(dates.map((e) => e.starts)).toEqual([event.starts, '2035-03-11T17:00:00.000Z'])
+  const id = dates[0].id
+  for (const u of [10, 11]) await act(u, { type: 'rsvp', id, going: true })
+  await act(1, { type: 'request', title: 'Paint', body: 'Need help painting' })
+  const req = (await board(1)).requests.find((t) => t.title === 'Paint')!.id
+  await act(10, { type: 'offer', id: req })
+  await act(1, { type: 'assign', id: req, person: 10 })
+  await act(3, { type: 'ban', id: 10, days: 1, reason: 'Pending review' })
+  const promoted = await board(11)
+  expect(promoted.events.find((e) => e.id === id)?.position).toBe(1)
+  expect(promoted.notices[0].body).toContain('A spot opened up')
+  expect((await board(1)).requests.find((t) => t.id === req)).toMatchObject({
+    assignee: null,
+    offers: [],
+  })
+  await act(3, { type: 'restore', id: 10 })
+  await act(10, { type: 'complete', id: req }, 403)
+  await act(11, { type: 'offer', id: req })
+  await act(1, { type: 'assign', id: req, person: 11 })
+  await act(11, { type: 'complete', id: req })
+  await act(1, { type: 'feedback', id: req, body: 'Great' })
+  await act(1, { type: 'feedback', id: req, body: 'Duplicate' }, 403)
 })
 test.each([5, 10])(
   '%i independent users race for three seats and a single assignment',

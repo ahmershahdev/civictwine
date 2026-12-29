@@ -31,6 +31,7 @@ export function Events({ v }: { v: View }) {
                 capacity: +f.capacity,
                 weeks: +f.weeks,
                 starts: new Date(f.starts).toISOString(),
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
               })
               set(false)
               v.tell('Added to the calendar.')
@@ -77,7 +78,7 @@ export function Events({ v }: { v: View }) {
           <div className="row">
             <DateTile starts={e.starts} />
             <div>
-              <h2>{e.title}</h2>
+              <h2 dir="auto">{e.title}</h2>
               <small>
                 {date(e.starts, { weekday: 'long', hour: 'numeric', minute: '2-digit' })} · Hosted
                 by {find(v.board, e.organizer)?.name}

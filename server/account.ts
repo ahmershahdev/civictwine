@@ -45,7 +45,7 @@ export function account(app: FastifyInstance) {
     const data = z
       .strictObject({ name: line(60), region: z.string().trim().max(64), visible: z.boolean() })
       .parse(req.body)
-    await pool.query('update people set name=$2,region=$3,visible=$4 where id=$1', [
+    await pool.query('update people set name=$2,region=$3,visible=$4 where id=$1 and not deleted', [
       u,
       data.name,
       data.region,
@@ -82,6 +82,9 @@ export function account(app: FastifyInstance) {
         rsvps: 'select event from rsvps where person=$1',
         reactions: 'select post,kind from reactions where person=$1',
         reports: 'select reason,kind,subject from reports where reporter=$1',
+        relationships: 'select other,kind from relationships where actor=$1',
+        notifications: 'select community,body,created,seen from notices where person=$1',
+        assignments: 'select id,community,done from requests where assignee=$1',
       }
       for (const [name, sql] of Object.entries(queries))
         result[name] = (await db.query(sql, [u])).rows
@@ -93,6 +96,11 @@ export function account(app: FastifyInstance) {
     z.strictObject({ confirm: z.literal('DELETE') }).parse(req.body)
     await transaction(async (db) => {
       await db.query('select id from people where id=$1 for update', [u])
+      // Concurrent departures must not let two managers each count the other as a successor.
+      await db.query(
+        'select id from communities where id in (select community from members where person=$1) order by id for update',
+        [u],
+      )
       check(
         !(
           await db.query(

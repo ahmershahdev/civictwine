@@ -1,4 +1,4 @@
-import { check, type DB } from './db'
+import { check, sign, type DB } from './db'
 import { canReview, type Board, type Home, type Review, type Role } from '../shared/model'
 
 export async function home(db: DB, user: number): Promise<Home> {
@@ -125,7 +125,7 @@ export async function review(db: DB, user: number, group: number): Promise<Revie
   ).rows
   const audit = (
     await db.query(
-      'select actor,action,created from audit where community=$1 and action=any($2) order by id desc limit 40',
+      "select id,actor,action,request,target,created,seal from audit where community=$1 and (action=any($2) or action like 'role:%') order by id desc limit 40",
       [group, ['ban', 'restore', 'remove', 'approve', 'role', 'resolve', 'rules', 'reject']],
     )
   ).rows
@@ -135,5 +135,13 @@ export async function review(db: DB, user: number, group: number): Promise<Revie
       [group],
     )
   ).rows[0]
-  return { members, reports, audit, stats }
+  const history = audit.map(({ id, actor, action, request, target, created, seal }) => ({
+    id,
+    actor,
+    action,
+    target,
+    created,
+    verified: seal === sign(JSON.stringify([actor, group, action, request, target])),
+  }))
+  return { members, reports, audit: history, stats }
 }

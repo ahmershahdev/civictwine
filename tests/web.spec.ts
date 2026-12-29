@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 test.afterEach(async ({ page }, info) => {
   if (process.env.WEB_COVERAGE === '1') {
     const coverage = await page.evaluate(
@@ -152,6 +153,47 @@ test('header, composer and theme stay usable across breakpoints', async ({ page 
   await page.getByRole('combobox', { name: 'Topic' }).selectOption('Question')
   await expect(page.locator('article').first()).toContainText('Question')
 })
+test('a missed private message is recovered once on reconnect', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await page.goto('/')
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /Messages/ })
+    .click()
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /Lily Chen/ })
+    .click()
+  await expect(page.getByRole('log')).toBeVisible()
+  const headers = { 'X-Civic': '1', Origin: baseURL! }
+  expect((await request.post('/api/demo', { headers, data: { id: 4 } })).ok()).toBe(true)
+  const body = 'سلام، پڑوسی 🌱 ' + randomUUID()
+  await page.context().setOffline(true)
+  try {
+    await expect(page.getByText(/Offline\. Reconnect/)).toBeVisible()
+    expect(
+      (
+        await request.post('/api/1/actions', {
+          headers: { ...headers, 'Idempotency-Key': randomUUID() },
+          data: { type: 'message', id: 1, body },
+        })
+      ).ok(),
+    ).toBe(true)
+  } finally {
+    await page.context().setOffline(false)
+  }
+  await expect(page.getByRole('log').getByText(body)).toHaveCount(1)
+  await expect(page.getByRole('log').getByText(body)).toHaveCSS('direction', 'rtl')
+  await page.getByRole('button', { name: 'All conversations' }).click()
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /Lily Chen/ })
+    .click()
+  await expect(page.getByRole('log').getByText(body)).toHaveCount(1)
+})
 test('small screens and menu', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -192,11 +234,17 @@ test('manager reviews a report, creates an invitation and schedules an event', a
   if (info.project.name === 'chromium') await page.screenshot({ path: 'test-results/review.png' })
   await main.getByText('Dismiss report').click()
   await expect(main).toContainText('0 open reports')
+  await main.getByText('Activity', { exact: true }).click()
+  await expect(main).toContainText('Signature verified')
+  await main.getByText('Rules', { exact: true }).click()
+  await expect(main.getByLabel('Group rules')).not.toBeEmpty()
   await main.getByText('Members', { exact: true }).click()
   await main.getByText('Create invitation').click()
   await expect(main.getByLabel(/Single use/)).toHaveValue(/^.{43}$/)
   await main.getByRole('button', { name: 'Manage', exact: true }).first().click()
   await expect(modal.getByLabel('Community role')).toBeVisible()
+  await modal.getByLabel('Duration').selectOption('7')
+  await expect(modal.getByLabel('Duration')).toHaveValue('7')
   await page.keyboard.press('Escape')
   await nav('Events').click()
   await main.getByText('Plan event').click()

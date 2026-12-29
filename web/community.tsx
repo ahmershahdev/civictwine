@@ -36,13 +36,13 @@ export function Explore({ v }: { v: View }) {
             <div className="row">
               {g.private ? <LockKeyhole /> : <UsersRound />}
               <div>
-                <h2>{g.name}</h2>
+                <h2 dir="auto">{g.name}</h2>
                 <small>
                   {g.region} · {g.count} members
                 </small>
               </div>
             </div>
-            <p>{g.rules}</p>
+            <p dir="auto">{g.rules}</p>
             {g.status === 'member' ? (
               <button className="secondary" onClick={() => v.choose(g.id)}>
                 Open group

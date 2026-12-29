@@ -11,15 +11,20 @@ export function Moderation({ v }: { v: View }) {
     queryFn: () => api<Review>(v.g.id + '/review'),
     refetchInterval: 15000,
   })
-  if (!data) return <p role="status">{error ? 'Review unavailable.' : 'Loading reports…'}</p>
+  if (error || !data)
+    return <p role="status">{error ? 'Review unavailable.' : 'Loading reports…'}</p>
   const manager = v.g.role === 'manager'
   const member = data.members.find((m) => m.id === target)
   return (
     <div className="stack">
       <div className="panel pad">
-        <h2>{v.g.name}</h2>
+        <h2 dir="auto">{v.g.name}</h2>
         <small>
           {data.stats.posts} posts · {data.stats.events} events · {data.stats.requests} requests
+        </small>
+        <small>
+          {data.members.filter((m) => m.pending).length} membership requests ·{' '}
+          {data.members.filter((m) => m.reason && m.appeal).length} appeals awaiting review
         </small>
       </div>
       <div className="row flex-wrap">
@@ -44,7 +49,7 @@ export function Moderation({ v }: { v: View }) {
               <strong>
                 {r.kind} · {data.members.find((m) => m.id === r.target)?.name}
               </strong>
-              <p>{r.content}</p>
+              <p dir="auto">{r.content}</p>
               <div>
                 <small>Reason for report</small>
                 <p dir="auto">{r.reason}</p>
@@ -96,7 +101,11 @@ export function Moderation({ v }: { v: View }) {
                       ? 'Suspended · ' + m.reason
                       : m.role}
                 </small>
-                {m.appeal && <p>Appeal · {m.appeal}</p>}
+                {m.reason && m.appeal && (
+                  <p>
+                    Appeal · <bdi>{m.appeal}</bdi>
+                  </p>
+                )}
               </div>
               {m.pending ? (
                 <div className="row">
@@ -132,10 +141,26 @@ export function Moderation({ v }: { v: View }) {
         <section className="panel pad stack">
           <h3>Moderation history</h3>
           {!data.audit.length && <small>No moderation actions yet.</small>}
-          {data.audit.map((a, i) => (
-            <p key={i}>
-              {a.action} · {data.members.find((m) => m.id === a.actor)?.name} · {time(a.created)}
-            </p>
+          {data.audit.map((a) => (
+            <div key={a.id}>
+              <strong>{a.action.replace('role:', 'Assigned role · ')}</strong>
+              <p>
+                By <bdi>{data.members.find((m) => m.id === a.actor)?.name ?? 'Former member'}</bdi>
+                {a.target && a.action !== 'resolve' && (
+                  <>
+                    {' '}
+                    · For{' '}
+                    <bdi>
+                      {data.members.find((m) => m.id === a.target)?.name ?? 'Former member'}
+                    </bdi>
+                  </>
+                )}
+              </p>
+              <small>
+                {time(a.created)} ·{' '}
+                {a.verified ? 'Signature verified' : 'Signature could not be verified'}
+              </small>
+            </div>
           ))}
         </section>
       )}

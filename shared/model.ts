@@ -97,7 +97,14 @@ export type Review = {
     reason: string
     content: string
   }[]
-  audit: { action: string; actor: number; created: string }[]
+  audit: {
+    id: string
+    action: string
+    actor: number
+    target: number | null
+    created: string
+    verified: boolean
+  }[]
   stats: { posts: number; events: number; requests: number }
 }
 export function canReview(role: Role | null) {

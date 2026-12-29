@@ -35,10 +35,18 @@ export async function activities(
   if (a.type === 'event') {
     check(canHost(role))
     check(Date.parse(a.starts) > Date.now(), 400, 'Choose a future start time.')
+    const zone = a.timeZone ?? 'UTC'
+    if (zone !== 'UTC') {
+      const valid = await db.query('select 1 from pg_timezone_names where name=$1', [zone])
+      check(valid.rowCount, 400, 'Choose a valid time zone.')
+    }
+    // Repeat in the organizer's calendar so a daylight-saving change preserves local time.
     await db.query(
       `insert into events(community,organizer,title,place,starts,capacity)
- select $1,$2,$3,$4,$5::timestamptz+interval '7 days'*n,$6 from generate_series(0,$7::int-1) n`,
-      [g, u, a.title, a.place, a.starts, a.capacity, a.weeks],
+ select $1,$2,$3,$4,case when n=0 then $5::timestamptz
+ else (($5::timestamptz at time zone $8) + interval '7 days'*n) at time zone $8 end,
+ $6 from generate_series(0,$7::int-1) n`,
+      [g, u, a.title, a.place, a.starts, a.capacity, a.weeks, zone],
     )
     return
   }

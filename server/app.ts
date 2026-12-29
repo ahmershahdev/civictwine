@@ -12,11 +12,13 @@ import { account } from './account'
 import { prefix, check, Failure, origin, secure, token, pool, redis, transaction } from './db'
 import { authorize, board, home, feed, review, visiblePeople } from './read'
 import { execute } from './community'
+import { neighbor } from './activities'
+import type { Message } from '../shared/model'
 import { screen } from './media'
 import { command, id } from '../shared/commands'
 
 const groupParam = z.object({ group: z.coerce.number().pipe(id) })
-export async function build() {
+export async function build({ scannerPort }: { scannerPort?: number } = {}) {
   const app = Fastify({
     genReqId: () => randomUUID(),
     requestTimeout: 15000,
@@ -109,6 +111,28 @@ export async function build() {
       )
     }, true)
   })
+  app.get('/api/:group/messages', async (req) => {
+    const u = await identify(req)
+    const { group } = groupParam.parse(req.params)
+    const { peer, before } = z
+      .strictObject({
+        peer: z.coerce.number().pipe(id),
+        before: z.coerce.number().pipe(id).optional(),
+      })
+      .parse(req.query)
+    return transaction(async (db) => {
+      await authorize(db, u, group)
+      await neighbor(db, group, u, peer)
+      const messages = await db.query<Message>(
+        `select id,sender,recipient,body,created,seen from messages
+         where community=$1 and ((sender=$2 and recipient=$3) or (recipient=$2 and sender=$3))
+           and ($4::int is null or id<$4)
+         order by id desc limit 50`,
+        [group, u, peer, before],
+      )
+      return messages.rows.reverse()
+    }, true)
+  })
   app.post('/api/:group/actions', { bodyLimit: 2850000 }, async (req) => {
     const u = await identify(req)
     const { group } = groupParam.parse(req.params)
@@ -121,7 +145,7 @@ export async function build() {
     let image: Buffer | undefined
     if (action.type === 'post' && action.image) {
       await transaction((db) => authorize(db, u, group), true)
-      image = await screen(action.image)
+      image = await screen(action.image, scannerPort)
     }
     const result = await execute(u, group, action, op, req.id, image)
     await redis
