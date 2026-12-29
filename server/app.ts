@@ -31,7 +31,7 @@ import type { Message } from '../shared/model'
 import { missingPage } from './missing'
 import { Limited, limit } from './limits'
 import { screen } from './media'
-import { linkError } from '../shared/content'
+import { linkError, moderationError } from '../shared/content'
 import { command, id } from '../shared/commands'
 
 const groupParam = z.object({ group: z.coerce.number().pipe(id) })
@@ -82,17 +82,19 @@ export async function build({ scannerPort }: { scannerPort?: number } = {}) {
       error:
         e instanceof z.ZodError && e.issues.some((issue) => issue.message === linkError)
           ? linkError
-          : e instanceof Failure
-            ? e.message
-            : status === 400
-              ? 'Check your entries and try again.'
-              : status === 409
-                ? 'This record already exists.'
-                : status === 429
-                  ? 'Too many requests. Try again later.'
-                  : status === 413
-                    ? 'Upload is too large.'
-                    : 'Service unavailable. Try again.',
+          : e instanceof z.ZodError && e.issues.some((issue) => issue.message === moderationError)
+            ? moderationError
+            : e instanceof Failure
+              ? e.message
+              : status === 400
+                ? 'Check your entries and try again.'
+                : status === 409
+                  ? 'This record already exists.'
+                  : status === 429
+                    ? 'Too many requests. Try again later.'
+                    : status === 413
+                      ? 'Upload is too large.'
+                      : 'Service unavailable. Try again.',
       request: req.id,
     })
   })

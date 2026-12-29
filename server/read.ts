@@ -107,20 +107,20 @@ export async function review(db: DB, user: number, group: number): Promise<Revie
   check(canReview(await authorize(db, user, group)))
   const members = (
     await db.query(
-      `select id,name,role,pending,case when until_at>now() then reason end reason,appeal
+      `select id,name,role,pending,coalesce(not isfinite(until_at),false) permanent,case when until_at>now() then reason end reason,appeal
  from members join people on id=person where community=$1 order by pending desc,id`,
       [group],
     )
   ).rows
   const reports = (
     await db.query(
-      `select id,kind,subject,target,reason,case kind
+      `select id,kind,subject,target,reason,exists (select 1 from reports mine where mine.community=r.community and mine.kind=r.kind and mine.subject=r.subject and mine.reporter=$2 and not mine.resolved) submitted,case kind
  when 'post' then (select body from posts where id=subject)
  when 'reply' then (select body from replies where id=subject)
  when 'message' then (select body from messages where id=subject)
  when 'request' then (select title||' '||body from requests where id=subject) end content
- from reports where community=$1 and not resolved order by id`,
-      [group],
+ from reports r where community=$1 and target<>$2 and not resolved order by id`,
+      [group, user],
     )
   ).rows
   const audit = (

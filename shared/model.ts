@@ -88,12 +88,14 @@ export type Review = {
     name: string
     role: Role
     pending: boolean
+    permanent: boolean
     reason: string | null
     appeal: string | null
   }[]
   reports: {
     id: number
     kind: string
+    submitted: boolean
     subject: number
     target: number
     reason: string
