@@ -83,6 +83,8 @@ export function account(app: FastifyInstance) {
         offers: 'select request from offers where person=$1',
         rsvps: 'select event from rsvps where person=$1',
         reactions: 'select post,kind from reactions where person=$1',
+        pending:
+          "select community,submission,reason,created from held_submissions where author=$1 and created>now()-interval '7 days'",
         reports: 'select reason,kind,subject from reports where reporter=$1',
         relationships: 'select other,kind from relationships where actor=$1',
         notifications: 'select community,body,created,seen from notices where person=$1',

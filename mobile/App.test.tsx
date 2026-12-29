@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react-native'
+import { Alert } from 'react-native'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react-native'
 import * as SecureStore from 'expo-secure-store'
 import { destination, flush, store, load } from './src/client'
 import type { Draft } from '../shared/model'
@@ -88,6 +89,14 @@ test('a returning member can browse, coordinate, chat and decline device permiss
     ],
   }
   const board = {
+    pending: [
+      {
+        id: 13,
+        submission: { body: 'Share your phone number' },
+        reason: 'Possible personal information request',
+      },
+    ],
+    notices: [{ id: 23, body: 'A reviewer published your post.', seen: false }],
     people: [me, friend],
     posts: [
       {
@@ -128,6 +137,17 @@ test('a returning member can browse, coordinate, chat and decline device permiss
     await waitFor(() => expect(screen.getByText(label)).toBeEnabled())
     fireEvent.press(screen.getByText(label))
   }
+  expect(screen.getByText('Waiting for review')).toBeTruthy()
+  expect(screen.getByText('A reviewer published your post.')).toBeTruthy()
+  const confirm = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+  await press('Withdraw')
+  await waitFor(() => expect(screen.getByText('Withdraw')).toBeEnabled())
+  expect(actions).not.toContain('withdraw')
+  await act(async () => {
+    await confirm.mock.calls[0][2]?.[1].onPress?.()
+  })
+  confirm.mockRestore()
+  await waitFor(() => expect(actions).toContain('withdraw'))
   await press('Take photo')
   expect(await screen.findByText(/Camera access denied/)).toBeTruthy()
   await press('Events')

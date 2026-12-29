@@ -1,3 +1,4 @@
+/* global __ENV */
 import http from 'k6/http'
 import { check, sleep } from 'k6'
 import exec from 'k6/execution'
@@ -7,7 +8,12 @@ const headers = { 'Content-Type': 'application/json', 'X-Civic': '1', 'X-Client'
 export const options = {
   scenarios: {
     five: { executor: 'constant-vus', vus: 5, duration: '1m', gracefulStop: '15s' },
-    ten: { executor: 'constant-vus', vus: 10, startTime: '1m15s', duration: '5m' },
+    ten: {
+      executor: 'constant-vus',
+      vus: 10,
+      startTime: '1m15s',
+      duration: __ENV.SOAK === '1' ? '30m' : '5m',
+    },
   },
   summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max'],
   thresholds: {

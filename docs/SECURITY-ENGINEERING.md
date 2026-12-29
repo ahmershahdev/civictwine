@@ -4,6 +4,12 @@ The following controls are release requirements. See the [verification record](V
 
 ## Content policy
 
+Text checks run locally on the API. Explicit abuse patterns are rejected. Ambiguous English payment or personal-data requests and selected shorteners trigger independent review for posts, replies and help requests. Private messages matching these checks are rejected without adding them to the queue. Reports of private messages remain a separate, user-initiated action. Do not treat an automated result as grounds for a ban.
+
+Pending text is protected by group and role checks. Staff can see authors. Account deletion cascades through membership. Pending text becomes inaccessible after seven days and the hourly cleanup job deletes expired records. Signed audit entries record action and identifiers without copying the text. Decision notices can contain the reviewer’s explanation and are subject to the 90-day notice cleanup. Backups have a separate retention lifecycle.
+
+The checks can miss indirect, multilingual or disguised requests, and legitimate advice may trigger review. Test both allowed and denied actions when changing the policy. See the OWASP guidance on [authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+
 Uploaded originals are held in memory and discarded. An unavailable scanner, malformed scan response or failed decode prevents publication. The API limits concurrent processing, decoded pixels and encoded sizes, strips image metadata, and checks membership and blocks on every photo read. It never resolves member-supplied URLs or embeds them as links. Browser context-menu suppression is a usability preference. Only server authorization controls access.
 
 Review disposable domains before adding them to the local denylist. For an incorrect match, the local operator can review the domain and adjust the configured entries. Keep password-denylist inputs separate from user records. Follow the [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [SSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) when extending ingestion.

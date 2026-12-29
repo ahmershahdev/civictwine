@@ -44,7 +44,7 @@ export function startWorker() {
   const purge = setInterval(async () => {
     try {
       await pool.query(
-        "delete from sessions where expires<now();delete from invitations where expires<now();delete from receipts where created<now()-interval '30 days';delete from notices where created<now()-interval '90 days'",
+        "delete from held_submissions where created<=now()-interval '7 days';delete from sessions where expires<now();delete from invitations where expires<now();delete from receipts where created<now()-interval '30 days';delete from notices where created<now()-interval '90 days'",
       )
     } catch {
       console.error('Retention job unavailable')

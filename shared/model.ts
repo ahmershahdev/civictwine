@@ -74,7 +74,20 @@ export type Message = {
   seen: boolean
   created: string
 }
+export type Held = {
+  id: number
+  author: number
+  reason: string
+  created: string
+  submission: {
+    type: 'post' | 'reply' | 'request'
+    body: string
+    title?: string
+    category?: string
+  }
+}
 export type Board = {
+  pending: Held[]
   people: Person[]
   posts: Post[]
   events: Gathering[]
@@ -83,6 +96,7 @@ export type Board = {
   notices: { id: number; body: string; seen: boolean; created: string }[]
 }
 export type Review = {
+  held: Held[]
   members: {
     id: number
     name: string

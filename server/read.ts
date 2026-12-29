@@ -101,10 +101,22 @@ export async function board(db: DB, user: number, group: number): Promise<Board>
       [user, group],
     )
   ).rows
-  return { people, posts, events, requests, messages, notices } as Board
+  const pending = (
+    await db.query(
+      "select id,author,reason,created,submission from held_submissions where community=$1 and author=$2 and created>now()-interval '7 days' order by id",
+      [group, user],
+    )
+  ).rows
+  return { people, posts, events, requests, messages, notices, pending } as Board
 }
 export async function review(db: DB, user: number, group: number): Promise<Review> {
   check(canReview(await authorize(db, user, group)))
+  const held = (
+    await db.query(
+      "select id,author,reason,created,submission from held_submissions where community=$1 and author<>$2 and created>now()-interval '7 days' order by id limit 50",
+      [group, user],
+    )
+  ).rows
   const members = (
     await db.query(
       `select id,name,role,pending,coalesce(not isfinite(until_at),false) permanent,case when until_at>now() then reason end reason,appeal
@@ -126,7 +138,22 @@ export async function review(db: DB, user: number, group: number): Promise<Revie
   const audit = (
     await db.query(
       "select id,actor,action,request,target,created,seal from audit where community=$1 and (action=any($2) or action like 'role:%') order by id desc limit 40",
-      [group, ['ban', 'restore', 'remove', 'approve', 'role', 'resolve', 'rules', 'reject']],
+      [
+        group,
+        [
+          'ban',
+          'restore',
+          'remove',
+          'approve',
+          'role',
+          'resolve',
+          'rules',
+          'reject',
+          'publish',
+          'decline',
+          'withdraw',
+        ],
+      ],
     )
   ).rows
   const stats = (
@@ -143,5 +170,5 @@ export async function review(db: DB, user: number, group: number): Promise<Revie
     created,
     verified: seal === sign(JSON.stringify([actor, group, action, request, target])),
   }))
-  return { members, reports, audit: history, stats }
+  return { held, members, reports, audit: history, stats }
 }

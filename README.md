@@ -4,7 +4,7 @@
 
 Civictwine connects neighbors through local groups, conversations, events and offers of help. The local demo includes a responsive React app, an Expo client, a TypeScript API, PostgreSQL, Redis and fictional residents.
 
-**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 72 passing tests and 74.04% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
+**Development status.** This is a working development build. The [verification report](docs/VERIFICATION.md) records 87 passing tests and 78.4% branch coverage against the 100% [release requirement](docs/ROADMAP.md). Keep the demo on an isolated workstation.
 
 ![Four desktop views showing the Maplewood feed, event calendar, moderation queue and dark profile settings](docs/evidence/screens.webp)
 
@@ -28,6 +28,14 @@ Every group has its own roles. The creator starts as manager. In the Maplewood d
 - Managers assign roles, edit group rules and handle permanent bans. Moderators review reports, approve membership, remove content and temporarily suspend ordinary members for up to 30 days. They cannot change an existing suspension into a new one or lift a permanent ban.
 - A report needs an independent reviewer. Reviewers cannot decide reports they submitted or see reports against themselves. An additional reviewer is needed if everyone eligible is involved. Only the reported message is available for review, never a private conversation history.
 - Local rules screen for common English threats, abuse, credential requests, repeated text, promotional spam and more than two HTTPS addresses in a single field. Reports and appeals allow quoted language. Automated checks can miss abuse or block legitimate text. Members can report content, block a neighbor or appeal a suspension. A rule match alone does not ban anyone.
+
+### What happens when a check flags your submission?
+
+Posts, replies and help requests that match a known short link, unusual payment request or request for personal details go to a private queue. Open **Home feed** to see the reason or withdraw your text. Each account can have five items waiting across all groups. They expire after seven days.
+
+On the website, open **Moderation → Reports → Automated checks** as a group moderator or manager. Check the context, then publish under the original author’s name or decline with a reason. The author receives a notice. Reviewers cannot decide their own submissions.
+
+Flagged direct messages stay out of the queue. Revise the message before sending. If a photo accompanies flagged text, revise the text or remove the photo to request review. Local rules do not assess the meaning of a photo or verify the destination of a link.
 
 The API enforces rolling limits per account across groups, devices and conversations. Changing the recipient does not reset a limit.
 
