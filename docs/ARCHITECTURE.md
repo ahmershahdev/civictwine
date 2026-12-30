@@ -54,10 +54,48 @@ erDiagram
     people ||--o{ offers : makes
     communities ||--o{ reports : reviews
     people ||--o{ reports : files
+    people ||--o{ reports : concerns
     people ||--o{ notices : receives
     communities ||--o{ notices : scopes
     people ||--o{ receipts : owns
 ```
+
+The two links from people to reports distinguish the reporter from the
+reported author. Audit rows store numeric references independently, so
+they can outlive membership. The migration ledger tracks schema checksums.
+
+## Command lifecycle
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API as Fastify
+    participant DB as PostgreSQL
+    participant Cache as Redis
+    Client->>API: Group action with operation UUID
+    API->>API: Check session and parse command
+    API->>Cache: Check write budget
+    API->>DB: Begin transaction and insert receipt
+    alt Existing operation
+        DB-->>API: Stored fingerprint
+        API-->>Client: Replay acknowledgement or conflict
+    else New operation
+        API->>DB: Lock group and enforce action policy
+        alt Authorized and valid
+            API->>DB: Apply change, audit and commit
+            API->>Cache: Publish group ID
+            API-->>Client: Action result
+        else Denied or stale
+            API->>DB: Roll back including receipt
+            API-->>Client: Error and request ID
+        end
+    end
+```
+
+For text actions, a retry with identical input can reuse the receipt.
+A changed payload with that UUID returns HTTP 409. Images also have a
+receipt check before scanning. Refresh signals contain no message text.
+Clients read the authorized snapshot again after a change.
 
 ## Access matrix
 

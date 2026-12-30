@@ -40,8 +40,10 @@ if (process.argv[2] === 'e2e') {
       if (args.length) await isolated([...suite, output])
       else {
         // Multi-account reviews need a clean queue and independent IP and submission budgets.
-        await isolated([...suite, '--grep-invert', '@isolated', output + '/general'])
+        const membership = '(membership|states)\\.spec\\.ts'
+        await isolated([...suite, '--grep-invert', '@isolated|' + membership, output + '/general'])
         await isolated([...suite, '--grep', '@isolated', output + '/review'])
+        await isolated([...suite, '--grep', membership, output + '/membership'])
       }
     }
 } else {

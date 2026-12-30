@@ -6,6 +6,7 @@ const service = vi.hoisted(() => ({
   stop: vi.fn(),
   disconnect: vi.fn(),
   end: vi.fn(),
+  query: vi.fn(),
 }))
 
 vi.mock('../server/app', () => ({ build: async () => service }))
@@ -15,7 +16,7 @@ vi.mock('../server/db', () => ({
     return process.env.ORIGIN
   },
   redis: { disconnect: service.disconnect },
-  pool: { end: service.end },
+  pool: { end: service.end, options: { max: 6 }, query: service.query },
 }))
 
 afterEach(() => {
@@ -36,6 +37,8 @@ test.each([
     vi.stubEnv('PORT', port)
     vi.stubEnv('BIND', bind)
     vi.spyOn(console, 'log').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    if (bind) service.query.mockRejectedValueOnce(new Error('private connection details'))
     const handlers = new Map<string, () => Promise<void>>()
     const once = process.once.bind(process)
     vi.spyOn(process, 'once').mockImplementation((event, listener) => {
@@ -44,6 +47,10 @@ test.each([
       return process
     })
     await import('../server/start')
+    expect(service.query).toHaveBeenCalledTimes(6)
+    expect(service.query).toHaveBeenCalledBefore(service.listen)
+    if (bind) expect(error).toHaveBeenCalledWith('{"event":"postgres-warmup-failed"}')
+    else expect(error).not.toHaveBeenCalled()
     expect(service.listen).toHaveBeenCalledWith({ port: expectedPort, host })
     expect(handlers.size).toBe(2)
     expect(service.stop).not.toHaveBeenCalled()

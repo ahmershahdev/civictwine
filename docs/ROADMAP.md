@@ -66,6 +66,7 @@ On December 30, 2026 the owner approved closing M8–M10 for the local demo with
 
 ## M9 - Full branch coverage, E2E, concurrent users and stress repair
 
+- [x] Pass the [application branch gate](VERIFICATION.md) in all 33 measured server, shared, mobile and web modules. Exercise all 29 group command types with five and ten Docker sessions.
 - [ ] Require 100% scoped first-party project-wide branch coverage with module gates and documented generated/vendor exclusions only. Build role/action-to-test matrix. Exercise every supported task, failure, retry and denied action with unit, integration, contract, E2E and specific regression tests. Unit/component tests with Jest/RNTL and native E2E with Detox or Maestro on actual/simulated Android and iOS where compatible. Test permission denial, push, deep links, app resume, screen sizes, biometrics adapter, secure storage, offline queues, reconnect, camera/media/GPS capabilities as applicable, accessibility and native performance. Browser Playwright covers the website and operations UI.
 - [ ] Run local Docker-backed smoke and complete workflows with 5 then 10 independent concurrent users or clients across roles, including race barriers. Use native E2E for mobile and Playwright for browser surfaces; run k6 load/stress/spike/soak on local environment, container restarts, faults, backup/restore, security and usability. Record failures, repair bugs, add regressions and rerun.
 

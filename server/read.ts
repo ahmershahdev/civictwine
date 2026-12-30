@@ -73,9 +73,17 @@ export async function board(db: DB, user: number, group: number): Promise<Board>
   const posts = await feed(db, user, group, ids)
   const events = (
     await db.query(
-      `select id,title,place,starts,capacity,organizer,art,count(r.person)::int total,(max(r.n) filter(where person=$1))::int position
- from events e left join (select event,person,row_number() over(partition by event order by position) n from rsvps) r on r.event=e.id
- where community=$2 and starts>now() and organizer=any($3) group by e.id order by starts,e.id limit 100`,
+      `select e.*, queue.total, queue.position
+ from (
+   select id,title,place,starts,capacity,organizer,art from events
+   where community=$2 and starts>now() and organizer=any($3)
+   order by starts,id limit 100
+ ) e
+ cross join lateral (
+   select count(*)::int total,(max(n) filter(where person=$1))::int position
+   from (select person,row_number() over(order by position) n from rsvps where event=e.id) ranked
+ ) queue
+ order by e.starts,e.id`,
       [user, group, ids],
     )
   ).rows

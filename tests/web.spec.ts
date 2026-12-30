@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { test, expect } from './browser'
 import { AxeBuilder } from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -21,16 +22,6 @@ async function checkAccessibility(page: Page) {
     })),
   ).toEqual([])
 }
-test.afterEach(async ({ page }, info) => {
-  if (process.env.WEB_COVERAGE === '1') {
-    const coverage = await page.evaluate(
-      () => (globalThis as typeof globalThis & { __coverage__?: unknown }).__coverage__,
-    )
-    expect(coverage).toBeDefined()
-    writeFileSync(info.outputPath('coverage-final.json'), JSON.stringify(coverage))
-  }
-})
-
 test('browse, compose, reply, save and interact with neighborhood', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
@@ -359,6 +350,7 @@ test('image interaction restrictions and attachment errors preserve the draft', 
   await post.click()
   await expect(dialog.getByRole('alert')).toContainText('damaged')
   await dialog.getByRole('button', { name: 'Remove photo' }).click()
+  await expect(file).toHaveValue('')
   await expect(body).toHaveValue('Community picnic')
   await body.fill('See https://127.0.0.1/private')
   await post.click()

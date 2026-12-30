@@ -32,15 +32,7 @@ import {
   type View,
 } from './common'
 
-export function Composer({
-  v,
-  close,
-  photo = false,
-}: {
-  v: View
-  close: () => void
-  photo?: boolean
-}) {
+export function Composer({ v, close, photo }: { v: View; close: () => void; photo: boolean }) {
   const [image, setImage] = useState<string>(),
     [error, setError] = useState(''),
     [reading, setReading] = useState(false)
@@ -51,10 +43,7 @@ export function Composer({
     setReading(false)
     setImage(undefined)
     setError('')
-    if (!file) {
-      if (input.current) input.current.value = ''
-      return
-    }
+    if (!file) return
     if (!file.size || !photoTypes.includes(file.type)) {
       setError('Choose a non-empty JPEG, PNG or WebP photo.')
       return
@@ -121,7 +110,7 @@ export function Composer({
             ref={input}
             aria-describedby="photo-help"
             accept={photoTypes.join(',')}
-            onChange={(e) => attach(e.target.files?.[0])}
+            onChange={(e) => attach(e.currentTarget.files?.[0])}
           />
         </label>
         {error && (
@@ -135,7 +124,14 @@ export function Composer({
             : 'JPEG, PNG or WebP up to 2 MB. 3 upload attempts per 10 minutes.'}
         </small>
         {(error || image || reading) && (
-          <button type="button" className="secondary" onClick={() => attach()}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              input.current!.value = ''
+              attach()
+            }}
+          >
             Remove photo
           </button>
         )}
