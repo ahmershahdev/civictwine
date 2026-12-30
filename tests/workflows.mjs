@@ -64,7 +64,7 @@ async function round(team, number) {
     user.api(group + '/actions', { type, ...fields }, status, key)
   const board = (user) => user.api(group + '/board')
   const review = () => moderator.api(group + '/review')
-  const all = (fn) => Promise.all(team.map(fn))
+  const all = (fn) => Promise.all(team.map((user, index) => fn(user, index)))
   await Promise.all([resident, organizer, moderator].map((u) => act(u, 'join')))
   await act(manager, 'reject', { id: resident.id })
   await resident.api(group + '/board', undefined, 403)
@@ -148,7 +148,10 @@ async function round(team, number) {
   const id = events[0].id
   await all((u) => act(u, 'rsvp', { id, going: true }))
   const queue = await all(async (u) => (await board(u)).events[0].position)
-  assert.deepEqual([...queue].sort(), [1, 2, 3, 4, 5])
+  assert.deepEqual(
+    [...queue].sort((a, b) => a - b),
+    [1, 2, 3, 4, 5],
+  )
   await act(team[queue.indexOf(1)], 'rsvp', { id, going: false })
   const promoted = await board(team[queue.indexOf(3)])
   assert.equal(promoted.events[0].position, 2)
@@ -201,7 +204,7 @@ async function rotate(steward) {
     email: crypto.randomUUID() + '@example.invalid',
     password: crypto.randomUUID(),
   }))
-  const each = (fn) => Promise.all(accounts.map(fn))
+  const each = (fn) => Promise.all(accounts.map((account, index) => fn(account, index)))
   const users = await each(async (a) => {
     const user = await authenticate(a, 'register')
     await user.api('profile', { name: a.name, region: 'Portland', visible: false })
@@ -259,7 +262,7 @@ assert.equal(demo, true)
 assert.equal(profiles.length, 12)
 if (env.ROTATE === '1') await rotate(await login(profiles[2]))
 else {
-  const users = await Promise.all(profiles.slice(0, 10).map(login))
+  const users = await Promise.all(profiles.slice(0, 10).map((profile) => login(profile)))
   for (let n = 1; n <= 3; n++) {
     if (n > 1) await wait(61000)
     const teams = [users.slice(0, 5)]
