@@ -20,7 +20,8 @@ export const sign = (s: string) => createHmac('sha256', key).update(s).digest('h
 export const token = () => randomBytes(32).toString('base64url')
 export const pool = new pg.Pool({
   connectionString: required('DATABASE_URL'),
-  max: 12,
+  max: 6,
+  idleTimeoutMillis: 120000,
   connectionTimeoutMillis: 4000,
   statement_timeout: 5000,
   idle_in_transaction_session_timeout: 8000,
