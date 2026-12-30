@@ -1,17 +1,17 @@
 # Verification record
 
-This record describes the local development build on Windows with Node 22.19.0, npm 10.9.3 and Docker Desktop Linux containers. It uses synthetic data. The roadmap and security plan remain acceptance requirements. The 100% branch gate failed.
+This record describes the local development build on Windows with Node 22.19.0, npm 10.9.3 and Docker Desktop Linux containers. It uses synthetic data. The roadmap and security plan remain acceptance requirements. All 33 measured application modules passed the branch gate.
 
 | Final local check | Outcome |
 | --- | --- |
 | TypeScript, ESLint, Prettier, production browser build and Docker build | Passed |
-| Vitest domain, integration and media tests | 77 passed |
+| Vitest domain, integration and media tests | 80 passed |
 | Native Jest component and adapter tests | 18 passed |
-| Playwright desktop, narrow menu and manager flows | 39 passed across Chromium, Firefox and WebKit |
-| Branch coverage across 33 application modules | 1,220 of 1,319 branches, 92.49% |
-| Lines, statements and functions | 93.72%, 93.46% and 83.66% respectively |
+| Playwright desktop, narrow menu and manager flows | 69 passed across Chromium, Firefox and WebKit |
+| Branch coverage across 33 application modules | 1,316 of 1,316 branches, 100% |
+| Lines, statements and functions | 97.06%, 97.03% and 91.56% respectively |
 
-The [test summary](evidence/test-summary.txt) combines the local API, native and browser coverage runs, including group navigation, generated usernames and withdrawing offers. The coverage evaluation correctly returned a failure for the release threshold despite the passing behavioral tests. A clean-schema test covers migration, repeat seeding and checksum refusal. Startup and shutdown tests use simulated server, worker and database adapters. The Docker smoke test exercises the real listener.
+The [test summary](evidence/test-summary.txt) combines the local API, native and browser coverage runs, including group navigation, generated usernames and withdrawing offers. Each engine ran 23 scenarios. Membership and multi-account flows used the live API. Edge cases also used controlled responses, including seven dedicated browser state tests. Native tests use simulated platform adapters. A clean-schema test covers migration, repeat seeding and checksum refusal. Startup and shutdown tests use simulated server, worker and database adapters. The Docker smoke test exercises the real listener.
 
 ### Measured branches by area
 
@@ -20,9 +20,9 @@ The [test summary](evidence/test-summary.txt) combines the local API, native and
 | server | 17 | 424 / 424 | 0 |
 | shared | 3 | 45 / 45 | 0 |
 | mobile | 2 | 245 / 245 | 0 |
-| web | 11 | 506 / 605 | 99 |
+| web | 11 | 602 / 602 | 0 |
 
-The remaining 99 branches are itemized in the [module report](evidence/coverage.json). Largest gaps by file are `web/moderation.tsx` (23), `web/feed.tsx` (19), `web/main.tsx` (16). Exercising both outcomes does not establish native device behavior, email delivery or release readiness.
+See the [module report](evidence/coverage.json) for detailed measurements. Exercising both outcomes does not establish native device behavior, email delivery or release readiness.
 
 ## Milestone assessment
 
@@ -36,7 +36,7 @@ The remaining 99 branches are itemized in the [module report](evidence/coverage.
 | M6 | Scoped moderation, temporary and permanent suspensions, appeals, blocks, counts, role history with signature checks, exports, anonymization and right-to-left message rendering | Community administration is scoped to each group. The interface is in English and supports multilingual content. No cross-group administrator override. |
 | M7 | Expo registration and recovery, session storage, bounded drafts, retry, permission denial, membership-checked group link parsing and optional push registration | Local verification covers queued text, idempotency keys, scoped replay and simulated permissions. Only bundled public artwork may use the persistent media cache. Private attachments require an authorized read. Physical-device behavior and push delivery are excluded. Native supports a subset of browser features. |
 | M8 | Responsive layouts, two web themes, native color scheme, keyboard focus, private cache rules, CSP, restore drill and dependency audits | Screen-reader speech, wider overload testing, native release checks and the remaining control assessment are open. |
-| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 reads, role checks, throttle recovery and soak | Full branch coverage, wider mutation testing, complete cross-role stress testing and native end-to-end testing remain open. |
+| M9 | Domain, integration, accessibility and browser testing, native Jest, five and ten independent API clients, k6 reads, role checks, throttle recovery and soak | The application branch gate passed. Broader mutation testing, sustained cross-role stress and native end-to-end tests remain open. |
 | M10 | Local Docker build, clean CI build, [published wiki](https://github.com/ahmershahdev/civictwine/wiki), setup, diagrams, synthetic artwork, screenshots, test reports and inventory generation | Remaining release checks depend on M8 and M9. The local project has no public release or deployment. |
 
 On December 30, 2026 the owner approved closing M8–M10 for the local demo with unfinished release work explicitly deferred. The unchecked requirements remain release blockers. No deployment, release tag or distribution package is planned for this handoff.
@@ -61,6 +61,9 @@ The owner excluded deployment and physical-phone testing. The [README](https://g
 | `mobile/App.test.tsx` | Sign-in and recovery rendering, link validation, returning member, device permission denial, chat, RSVP, volunteering, storage bounds, rejected and account-scoped replay | Jest and React Native Testing Library with simulated adapters |
 | `scripts/restore-check.mjs` | pg_dump and pg_restore into a new database with comparison of six counts including pending submissions | Docker Compose PostgreSQL |
 | `tests/load.js` | Signed-in neighborhood snapshot reads | k6 in the Compose network |
+| `tests/membership.spec.ts` | Private group creation, invitation redemption, requests, suspension, appeal, restoration, following, blocking, and reporting | Playwright with a fresh PostgreSQL database and live API |
+| `tests/states.spec.ts` | Session errors, moderator restrictions, older messages, waitlist conflicts, topic filters, and keyboard focus | Playwright with controlled HTTP responses for edge cases |
+| `tests/workflows.mjs` | All 29 group commands, competing writes, data isolation, and private account operations | Independent native API sessions in Docker |
 | `tests/roles.js` | Resident, organizer, manager, volunteer and moderator access, private-group boundaries, bookmark replay, shared IP throttling and recovery | k6 with separate demo sessions and isolated Compose services |
 
 ### Security checks by control
@@ -140,7 +143,99 @@ The running image returned 200 for readiness, 401 for an anonymous profile reque
 
 Trivy 0.77.0 with embedded configuration checks reported no high or critical findings for the original Dockerfile. It did not evaluate Compose. A local image scan timed out downloading the vulnerability database, including on retry. The [first successful image scan](https://github.com/ahmershahdev/civictwine/actions/runs/52564242081) reported 49 high or critical findings in the Debian 12 and Node packages. The previous build copied the Node binary and production dependencies into a non-root Debian 13 distroless image, leaving npm, Yarn and the build tools in the builder. The verification workflow scans the built API image and retains its JSON report for 14 days. The [distroless scan](https://github.com/ahmershahdev/civictwine/actions/runs/52566514763) still reported one high-severity libc6 finding. No fixed version was listed. The replacement runtime uses a digest-pinned Wolfi glibc-dynamic image. It retains the existing Node binary and non-root UID. CI verifies Argon2 and WebP processing inside the final image. The [replacement image run](https://github.com/ahmershahdev/civictwine/actions/runs/52622285103) detected Wolfi with seven OS packages, scanned Node packages and reported no high or critical findings. It passed the native module checks, database restore and API recovery checks. This result applies to that image and scan date. Manual release runs fail for any high or critical finding.
 
-## Short read workload
+## Five-user workflows
+
+Run the [Docker workflow commands](https://github.com/ahmershahdev/civictwine#repeat-the-five-user-docker-test)
+on a fresh disposable project. The test uses the native HTTP contract with
+independent bearer sessions. Each team creates a group, and each phase waits
+for all participants before checking the next state. A failed assertion or a
+five-second request timeout stops the run. The aggregate p95 limit is 1,200 ms.
+
+| Participants | Operation | Assertions |
+| --- | --- | --- |
+| All five members | Post twice with the same operation ID, change its body, like, save, reply, follow, message, and read | One post per author, one replay, a conflict for changed input, and only the two messages involving each member |
+| Manager, moderator, and applicants | Reject, request again, approve, redeem an invitation, assign roles, and edit rules | Denied access before approval, single-use invitation, and manager-only rules |
+| Organizer and all attendees | Schedule a series, race for two seats, then cancel the first reservation | Five unique positions, automatic promotion, and a notice to the promoted member |
+| Requester, volunteer, and organizer | Withdraw and offer again, make two competing assignments, complete work, and leave feedback | One assignment succeeds, the other conflicts, and the winner sees the feedback |
+| Author, reporter, and moderator | Withdraw a held reply, decline a held request, resolve a report, remove a post, block, suspend, appeal, and restore | No message through the block, no board access during suspension, and signed review history |
+| Temporary accounts in rotation mode | Register, update a profile, enroll an authenticator, reset with a recovery code, disable the factor, sign in, and delete | Account identity survives reset, old sessions fail, and deletion revokes access |
+
+The command count covers the discriminated action types in `shared/commands.ts`.
+It does not measure every input combination. Media decoding, scanner errors,
+browser cookies, and native permissions have separate tests. A fixture takes
+over each temporary group so the rotating accounts can leave safely.
+
+### Local workload results
+
+The API and clients shared a Docker Desktop host. The workflow client times
+requests through JSON decoding. k6 reports HTTP request duration. These
+measurements use different clients and workloads.
+
+| Run | Requests | Result | p95 | Maximum |
+| --- | ---: | --- | ---: | ---: |
+| Five registered accounts, five role rotations | 784 | 29 command types and five account lifecycles passed | 635 ms | 1,278 ms |
+| Five sessions, then ten in two groups twice | 706 | All five group rounds and 29 command types passed | 454 ms | 811 ms |
+| k6 smoke, baseline, load, ramp, spike and steady reads | 263 | 252 of 252 checks passed, no failed HTTP requests | 657 ms | 971 ms |
+
+The five-account rotation preceded the query and connection changes below.
+The five- and ten-session run and the k6 reads used the updated image.
+The initial 25-reader spike exceeded the 1,200 ms p95 limit at 1.35 s.
+The updated image recorded 967 ms for that phase. It used ten identities
+across the 25 readers. The results are local observations, not capacity guarantees.
+
+The role test checks a shared IP quota. One run immediately after a read
+workload received no 429 responses and failed the throttle assertion. A
+fresh run overlapped WebKit and container teardown. It returned 56 expected
+429 responses, but 15 of 486 requests failed and ten-user p95 reached 6.61 s.
+The browser timed out on the loading screen. In a separate run, the first
+WebKit journey reached its 150-second limit after a long pause at the
+Comment control. The trace recorded successful post, like and save requests
+but no reply request. The complete WebKit group then passed with the same
+time limits. The feed scenario took 31.1 seconds. An API test also exceeded 30 seconds during concurrent
+suites. All 80 Vitest tests passed when run separately. Run each benchmark
+in a separate project and keep other heavy workloads off the test host.
+The thresholds and application limits are unchanged.
+
+The isolated role rerun passed all 500 checks over 486 requests. The
+300-request burst triggered 56 expected rate-limit responses. All ten
+sessions completed the recovery workflow. The p95 values for five users,
+ten users, burst, and recovery were 358, 357, 109, and 417 ms respectively.
+No unexpected HTTP failures occurred. This does not explain the earlier
+timeouts or establish a safe level of concurrent background work.
+
+The non-root runtime returned 200 for readiness and the home page, 401 for
+an anonymous home API request, and 404 for unknown website and API routes.
+All five responses had no-store, noindex, and frame protections. A separate
+restore matched counts for 12 people, 50 memberships, four posts, zero RSVPs,
+45 audit records, and zero held submissions.
+
+## Board query measurements
+
+The board now selects up to 100 visible future events before ranking each
+event's RSVPs. The existing `rsvp_order` index supports the lookup. The API
+opens up to six connections at startup and releases idle connections after
+two minutes. Readiness still checks PostgreSQL and Redis.
+
+On PostgreSQL 17, a rolled-back test inserted 1,000 unrelated events with ten
+RSVPs each. Both query versions returned the same results in both directions
+of `EXCEPT ALL`. The second execution of each `EXPLAIN (ANALYZE, BUFFERS)`
+gave these results on the shared workstation.
+
+| Three visible events with four RSVPs each | Previous plan | Current plan |
+| --- | ---: | ---: |
+| Visible event IDs first | 0.704 ms | 0.743 ms |
+| Visible event IDs last | 64.661 ms | 0.537 ms |
+
+In the second case the original window function processed 10,041 rows. The
+new plan processed four rows per visible event. This comparison measures
+one database query. It does not predict end-to-end latency under load.
+
+## Earlier benchmark records
+
+The following k6 reports and soak measurements predate the query and
+connection changes. They describe their respective images and test data.
+
+### Short read workload
 
 The [local k6 run](evidence/k6.txt) made 267 HTTP requests including setup. All 256 board checks passed. The aggregate rate was 2.10 requests per second with no failed HTTP requests. Each iteration slept three seconds. Ten synthetic sessions were reused as virtual users increased. The spike therefore represents 25 readers with at most ten distinct identities. Other local verification was also running. Use this as a functional baseline only.
 
@@ -208,11 +303,11 @@ The [51 samples per service](evidence/k6-samples.csv) recorded highest observed 
 
 ## Targeted mutation checks
 
-Run `node scripts/mutations.mjs` from the root. The reason-length probe initially survived when appeals and suspension reasons gained separate validation. A regression test now checks both sides of the 500-character limit for reports, suspensions and appeals. All seven changes were detected by the expected assertions in isolated copies. The probes changed two role checks, two RSVP boundary comparisons, a reason length limit, strict command fields and a local hostname restriction. Other modules have no mutation score.
+Run `node scripts/mutations.mjs` from the root. The reason-length probe initially survived when appeals and suspension reasons gained separate validation. A regression test now checks both sides of the 500-character limit for reports, suspensions and appeals. The expected assertions detected all 13 changes in isolated copies. They cover hosting and review permissions, seat boundaries, event capacity and recurrence, moderation decisions, positive integer IDs, reason length, strict command fields and a local hostname restriction. Other modules have no mutation score.
 
 ## Coverage and reproducibility
 
-The collector reads only the current general and isolated reports for each browser engine. Earlier runs also read older browser reports outside these directories. Together with the changes to application branches, this changes the denominator. Use 1,220 of 1,319 as the current baseline. The earlier 1,370 of 1,631 cannot be compared directly. It rejects invalid counters and missing application modules. A V8 run emitted a negative count for an implicit authentication branch. An explicit early return now separates the unsuccessful challenge path after password processing. Tests verify that a wrong password and a duplicate registration both return a challenge without a code. A shared test address initially exhausted the request quota. Using the registered test account for those checks kept the application limit intact.
+The collector requires passing general, review and membership runs for each engine. Each suite has its own database, rate-limit namespace and report directory. It rejects invalid branch counters and missing application modules. The browser fixture saves coverage for each instrumented page after its test. A V8 run emitted a negative count for an implicit authentication branch. An explicit early return now separates the unsuccessful challenge path after password processing. Tests verify that a wrong password and a duplicate registration both return a challenge without a code. A shared test address initially exhausted the request quota. Using the registered test account for those checks kept the application limit intact.
 
 Run `npm run coverage` after setup. The command collects Vitest V8 output for the API and shared modules, Jest coverage for native modules and Istanbul browser instrumentation through Playwright. It restores a standard browser build afterward. See the [per-module results](evidence/coverage.json). Each application module must reach 100% branch coverage to pass. The gate checks for missing application modules. Build scripts, deployment tooling, SQL, native adapters outside JavaScript and platform behavior need their own verification. This run does not establish full project coverage.
 

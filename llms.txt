@@ -1,12 +1,21 @@
 # Civictwine
 
-> Civictwine is a local neighborhood network demo. Release remains blocked. The verification report lists the remaining work for milestones M8 through M10.
+> A local neighborhood network built with React, Expo, Fastify, PostgreSQL, and Redis. Residents share posts, arrange events, and coordinate volunteer help.
 
-- [README](https://github.com/ahmershahdev/civictwine/blob/main/README.md)
-- [Wiki](https://github.com/ahmershahdev/civictwine/wiki)
-- [Roadmap](https://github.com/ahmershahdev/civictwine/blob/main/docs/ROADMAP.md)
-- [Architecture](https://github.com/ahmershahdev/civictwine/blob/main/docs/ARCHITECTURE.md)
-- [Security](https://github.com/ahmershahdev/civictwine/blob/main/docs/SECURITY-ENGINEERING.md)
-- [Quality](https://github.com/ahmershahdev/civictwine/blob/main/docs/QUALITY.md)
-- [Verification](https://github.com/ahmershahdev/civictwine/blob/main/docs/VERIFICATION.md)
-- [Design](https://github.com/ahmershahdev/civictwine/blob/main/docs/DESIGN.md)
+This is a synthetic local demo. Public deployment and distribution are outside its scope. Use the verification record for measured results and remaining release work.
+
+## Guides
+
+- [Quick start](https://github.com/ahmershahdev/civictwine/blob/main/README.md): Run the private Docker demo, switch roles, and configure the clients.
+- [Architecture and ERD](https://github.com/ahmershahdev/civictwine/blob/main/docs/ARCHITECTURE.md): Trace commands, API routes, group permissions, and database relationships.
+- [Design](https://github.com/ahmershahdev/civictwine/blob/main/docs/DESIGN.md): Review web and native interaction decisions.
+- [Roadmap](https://github.com/ahmershahdev/civictwine/blob/main/docs/ROADMAP.md): Distinguish local milestone closure from release acceptance.
+- [Quality](https://github.com/ahmershahdev/civictwine/blob/main/docs/QUALITY.md): Check coverage requirements and stress test criteria.
+- [Verification](https://github.com/ahmershahdev/civictwine/blob/main/docs/VERIFICATION.md): Find test results, reproduction commands, and outstanding checks.
+- [Security engineering](https://github.com/ahmershahdev/civictwine/blob/main/docs/SECURITY-ENGINEERING.md): Review risks, safeguards, and operational requirements.
+- [Private reporting](https://github.com/ahmershahdev/civictwine/blob/main/SECURITY.md): Report sensitive findings directly to the maintainer.
+
+## Optional
+
+- [Wiki](https://github.com/ahmershahdev/civictwine/wiki): Walk through the demo by role.
+- [Combined reference](https://github.com/ahmershahdev/civictwine/blob/main/llms-full.txt): Read the guides in one file.

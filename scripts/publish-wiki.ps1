@@ -1,9 +1,16 @@
 param(
-    [switch]$Push
+    [switch]$Push,
+    [ValidatePattern('^(main|[0-9a-f]{40})$')]
+    [string]$Revision = 'main'
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
+if ($Revision -ne 'main') {
+    if ((git -C $repoRoot rev-parse HEAD) -ne $Revision) { throw 'Check out the requested revision first.' }
+    git -C $repoRoot diff --quiet HEAD -- docs README.md llms.txt llms-full.txt
+    if ($LASTEXITCODE -ne 0) { throw 'Documentation differs from the requested revision.' }
+}
 $repoName = gh repo view (git -C $repoRoot remote get-url origin) --json nameWithOwner --jq .nameWithOwner
 if ($LASTEXITCODE -ne 0 -or -not $repoName) {
     throw 'Could not resolve the GitHub repository.'
@@ -29,7 +36,16 @@ $mapping = [ordered]@{
 foreach ($source in $mapping.Keys) {
     $text = [IO.File]::ReadAllText((Join-Path $repoRoot $source))
     $text = $text.Replace('](VERIFICATION.md)', '](Verification)')
-    $text = $text.Replace('](evidence/', "](https://github.com/$repoName/blob/main/docs/evidence/")
+    $text = $text.Replace('](evidence/', "](https://github.com/$repoName/blob/$Revision/docs/evidence/")
+    if ($Revision -ne 'main') {
+        $text = $text.Replace("github.com/$repoName/blob/main/", "github.com/$repoName/blob/$Revision/")
+        $text = $text.Replace("github.com/$repoName#", "github.com/$repoName/tree/$Revision#")
+        $text = $text.Replace("raw.githubusercontent.com/$repoName/main/", "raw.githubusercontent.com/$repoName/$Revision/")
+        if ($source -eq 'docs/wiki/Home.md') {
+            $notice = "This guide covers the [tested revision](https://github.com/$repoName/tree/$Revision) under review. The default branch may differ."
+            $text = $text.Replace('## Start with a neighborhood', "$notice`n`n## Start with a neighborhood")
+        }
+    }
     if ($source.StartsWith('docs/wiki/')) {
         foreach ($entry in $mapping.GetEnumerator()) {
             $path = $entry.Key.Replace('docs/wiki/', '').Replace('docs/', '../')
