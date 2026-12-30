@@ -14,6 +14,13 @@
   <a href="https://github.com/ahmershahdev/civictwine/wiki">Wiki</a>
 </p>
 
+<p align="center">
+  <a href="https://ahmershah.dev/projects/civictwine">Project page</a> ·
+  <a href="https://ahmershah.dev/projects/civictwine/walkthrough-720.mp4">Watch the walkthrough (2:51)</a> ·
+  <a href="https://ahmershah.dev/blogs/civictwine-who-gets-the-next-seat">Waitlist article (9 min)</a> ·
+  <a href="https://ahmershah.dev/blogs/civictwine-case-study-two-trays-of-seedlings">Case study (10 min)</a>
+</p>
+
 > [!IMPORTANT]
 > **Local demo only.** Use fictional data on an isolated workstation. Demo
 > profiles let anyone switch identities and read verification codes. The
