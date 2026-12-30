@@ -6,7 +6,7 @@ for (const dir of [
   'coverage',
   'mobile/coverage',
   ...['chromium', 'firefox', 'webkit'].flatMap((browser) =>
-    ['general', 'review'].map((suite) => join('test-results', browser, suite)),
+    ['general', 'review', 'membership'].map((suite) => join('test-results', browser, suite)),
   ),
 ]) {
   const files = readdirSync(dir, { recursive: true }).filter((f) =>
