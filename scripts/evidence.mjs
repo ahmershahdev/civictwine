@@ -9,6 +9,11 @@ for (const dir of [
     ['general', 'review', 'membership'].map((suite) => join('test-results', browser, suite)),
   ),
 ]) {
+  if (dir.startsWith('test-results')) {
+    const run = JSON.parse(readFileSync(join(dir, '.last-run.json'), 'utf8'))
+    if (run.status !== 'passed' || run.failedTests.length)
+      throw Error('Browser suite did not pass: ' + dir)
+  }
   const files = readdirSync(dir, { recursive: true }).filter((f) =>
     /(^|[\\/])coverage-final\.json$/.test(f),
   )

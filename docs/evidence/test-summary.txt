@@ -1,55 +1,86 @@
 Civictwine local verification
 Windows, Node 22.19.0, npm 10.9.3, Docker Desktop, synthetic records
 Instrumented suites combined with node scripts/evidence.mjs
+See docs/VERIFICATION.md for earlier failures, reruns and scope.
 
-Vitest   77 passed in 10 files
-Jest      18 native tests passed
-Playwright   39 passed across Chromium, Firefox and WebKit
+Vitest       80 passed in 10 files
+Jest         18 native tests passed
+Playwright   69 passed across Chromium, Firefox and WebKit
 
-ok  1 [chromium] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (24.4s)
-ok  2 [chromium] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (6.2s)
-ok  3 [chromium] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (6.4s)
-ok  4 [chromium] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (6.4s)
-ok  5 [chromium] › tests\web.spec.ts:249:1 › small screens and menu (6.3s)
-ok  6 [chromium] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (12.4s)
-ok  7 [chromium] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (2.5s)
-ok  8 [chromium] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (5.4s)
-ok  9 [chromium] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (5.0s)
-ok 10 [chromium] › tests\web.spec.ts:661:1 › board outages leave settings accessible and allow a retry (4.5s)
-ok 1 [chromium] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (22.6s)
-ok 2 [chromium] › tests\web.spec.ts:523:1 › switch groups, find a handle and take back a pending offer @isolated (20.4s)
-ok 3 [chromium] › tests\web.spec.ts:608:1 › two neighbors coordinate help through assignment, completion and feedback @isolated (13.2s)
-ok  1 [firefox] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (30.8s)
-ok  2 [firefox] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (13.2s)
-ok  3 [firefox] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (7.4s)
-ok  4 [firefox] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (10.3s)
-ok  5 [firefox] › tests\web.spec.ts:249:1 › small screens and menu (6.1s)
-ok  6 [firefox] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (11.8s)
-ok  7 [firefox] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (4.0s)
-ok  8 [firefox] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (8.8s)
-ok  9 [firefox] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (6.6s)
-ok 10 [firefox] › tests\web.spec.ts:661:1 › board outages leave settings accessible and allow a retry (5.9s)
-ok 1 [firefox] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (1.1m)
-ok 2 [firefox] › tests\web.spec.ts:523:1 › switch groups, find a handle and take back a pending offer @isolated (1.4m)
-ok 3 [firefox] › tests\web.spec.ts:608:1 › two neighbors coordinate help through assignment, completion and feedback @isolated (33.6s)
-ok  1 [webkit] › tests\web.spec.ts:34:1 › browse, compose, reply, save and interact with neighborhood (59.5s)
-ok  2 [webkit] › tests\web.spec.ts:114:1 › header, composer and theme stay usable across breakpoints (16.2s)
-ok  3 [webkit] › tests\web.spec.ts:170:1 › a missed private message is recovered once on reconnect (5.1s)
-ok  4 [webkit] › tests\web.spec.ts:211:1 › a registered resident can enable an authenticator and use a recovery code (12.0s)
-ok  5 [webkit] › tests\web.spec.ts:249:1 › small screens and menu (6.2s)
-ok  6 [webkit] › tests\web.spec.ts:265:1 › manager reviews a report, creates an invitation and schedules an event (19.1s)
-ok  7 [webkit] › tests\web.spec.ts:311:1 › a missing page is private, accessible and links home (6.0s)
-ok  8 [webkit] › tests\web.spec.ts:327:1 › image interaction restrictions and attachment errors preserve the draft (7.7s)
-ok  9 [webkit] › tests\web.spec.ts:374:1 › loading states, reduced motion and message rejection preserve the draft (7.9s)
-ok 10 [webkit] › tests\web.spec.ts:661:1 › board outages leave settings accessible and allow a retry (5.6s)
-ok 1 [webkit] › tests\web.spec.ts:428:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (41.2s)
-ok 2 [webkit] › tests\web.spec.ts:523:1 › switch groups, find a handle and take back a pending offer @isolated (31.9s)
-ok 3 [webkit] › tests\web.spec.ts:608:1 › two neighbors coordinate help through assignment, completion and feedback @isolated (1.4m)
+ok  1 [chromium] › tests\web.spec.ts:25:1 › browse, compose, reply, save and interact with neighborhood (29.8s)
+ok  2 [chromium] › tests\web.spec.ts:105:1 › header, composer and theme stay usable across breakpoints (9.1s)
+ok  3 [chromium] › tests\web.spec.ts:161:1 › a missed private message is recovered once on reconnect (9.4s)
+ok  4 [chromium] › tests\web.spec.ts:202:1 › a registered resident can enable an authenticator and use a recovery code (11.4s)
+ok  5 [chromium] › tests\web.spec.ts:240:1 › small screens and menu (7.9s)
+ok  6 [chromium] › tests\web.spec.ts:256:1 › manager reviews a report, creates an invitation and schedules an event (27.3s)
+ok  7 [chromium] › tests\web.spec.ts:302:1 › a missing page is private, accessible and links home (6.6s)
+ok  8 [chromium] › tests\web.spec.ts:318:1 › image interaction restrictions and attachment errors preserve the draft (14.8s)
+ok  9 [chromium] › tests\web.spec.ts:366:1 › loading states, reduced motion and message rejection preserve the draft (8.8s)
+ok 10 [chromium] › tests\web.spec.ts:653:1 › board outages leave settings accessible and allow a retry (21.4s)
+ok 1 [chromium] › tests\web.spec.ts:420:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (35.4s)
+ok 2 [chromium] › tests\web.spec.ts:515:1 › switch groups, find a handle and take back a pending offer @isolated (36.4s)
+ok 3 [chromium] › tests\web.spec.ts:600:1 › two neighbors coordinate help through assignment, completion and feedback @isolated (22.5s)
+ok  1 [chromium] › tests\membership.spec.ts:20:1 › create an invitation-only group, redeem the code and verify empty states (28.9s)
+ok  2 [chromium] › tests\membership.spec.ts:67:1 › a resident appeals a suspension and a manager restores membership (29.9s)
+ok  3 [chromium] › tests\membership.spec.ts:103:1 › follow and unfollow from both entry points, report a reply and undo a block (13.9s)
+ok  4 [chromium] › tests\states.spec.ts:7:1 › a failed workspace load offers a retry (1.2s)
+ok  5 [chromium] › tests\states.spec.ts:15:1 › an expired session can start password reset or return to sign-in (2.5s)
+ok  6 [chromium] › tests\states.spec.ts:36:1 › composer entry points focus their respective inputs and keyboard dismissal works (4.4s)
+ok  7 [chromium] › tests\states.spec.ts:151:1 › a moderator sees pending, permanent and former members and can recover from outages (4.7s)
+ok  8 [chromium] › tests\states.spec.ts:207:1 › read through a long conversation after a network interruption (5.4s)
+ok  9 [chromium] › tests\states.spec.ts:250:1 › waitlist, rejected RSVP and an assignment with a hidden volunteer (4.7s)
+ok 10 [chromium] › tests\states.spec.ts:293:1 › feed pagination, filtering and missing author information (5.8s)
+ok  1 [firefox] › tests\web.spec.ts:25:1 › browse, compose, reply, save and interact with neighborhood (1.2m)
+ok  2 [firefox] › tests\web.spec.ts:105:1 › header, composer and theme stay usable across breakpoints (20.8s)
+ok  3 [firefox] › tests\web.spec.ts:161:1 › a missed private message is recovered once on reconnect (8.9s)
+ok  4 [firefox] › tests\web.spec.ts:202:1 › a registered resident can enable an authenticator and use a recovery code (21.5s)
+ok  5 [firefox] › tests\web.spec.ts:240:1 › small screens and menu (15.1s)
+ok  6 [firefox] › tests\web.spec.ts:256:1 › manager reviews a report, creates an invitation and schedules an event (27.5s)
+ok  7 [firefox] › tests\web.spec.ts:302:1 › a missing page is private, accessible and links home (11.4s)
+ok  8 [firefox] › tests\web.spec.ts:318:1 › image interaction restrictions and attachment errors preserve the draft (17.2s)
+ok  9 [firefox] › tests\web.spec.ts:366:1 › loading states, reduced motion and message rejection preserve the draft (15.3s)
+ok 10 [firefox] › tests\web.spec.ts:653:1 › board outages leave settings accessible and allow a retry (12.0s)
+ok 1 [firefox] › tests\web.spec.ts:420:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (1.3m)
+ok 2 [firefox] › tests\web.spec.ts:515:1 › switch groups, find a handle and take back a pending offer @isolated (1.0m)
+ok 3 [firefox] › tests\web.spec.ts:600:1 › two neighbors coordinate help through assignment, completion and feedback @isolated (1.4m)
+ok  1 [firefox] › tests\membership.spec.ts:20:1 › create an invitation-only group, redeem the code and verify empty states (39.0s)
+ok  2 [firefox] › tests\membership.spec.ts:67:1 › a resident appeals a suspension and a manager restores membership (41.2s)
+ok  3 [firefox] › tests\membership.spec.ts:103:1 › follow and unfollow from both entry points, report a reply and undo a block (38.4s)
+ok  4 [firefox] › tests\states.spec.ts:7:1 › a failed workspace load offers a retry (4.8s)
+ok  5 [firefox] › tests\states.spec.ts:15:1 › an expired session can start password reset or return to sign-in (5.1s)
+ok  6 [firefox] › tests\states.spec.ts:36:1 › composer entry points focus their respective inputs and keyboard dismissal works (7.8s)
+ok  7 [firefox] › tests\states.spec.ts:151:1 › a moderator sees pending, permanent and former members and can recover from outages (8.9s)
+ok  8 [firefox] › tests\states.spec.ts:207:1 › read through a long conversation after a network interruption (9.2s)
+ok  9 [firefox] › tests\states.spec.ts:250:1 › waitlist, rejected RSVP and an assignment with a hidden volunteer (10.4s)
+ok 10 [firefox] › tests\states.spec.ts:293:1 › feed pagination, filtering and missing author information (17.3s)
+ok  1 [webkit] › tests\web.spec.ts:25:1 › browse, compose, reply, save and interact with neighborhood (31.1s)
+ok  2 [webkit] › tests\web.spec.ts:105:1 › header, composer and theme stay usable across breakpoints (15.6s)
+ok  3 [webkit] › tests\web.spec.ts:161:1 › a missed private message is recovered once on reconnect (4.3s)
+ok  4 [webkit] › tests\web.spec.ts:202:1 › a registered resident can enable an authenticator and use a recovery code (7.0s)
+ok  5 [webkit] › tests\web.spec.ts:240:1 › small screens and menu (8.2s)
+ok  6 [webkit] › tests\web.spec.ts:256:1 › manager reviews a report, creates an invitation and schedules an event (19.0s)
+ok  7 [webkit] › tests\web.spec.ts:302:1 › a missing page is private, accessible and links home (4.2s)
+ok  8 [webkit] › tests\web.spec.ts:318:1 › image interaction restrictions and attachment errors preserve the draft (7.6s)
+ok  9 [webkit] › tests\web.spec.ts:366:1 › loading states, reduced motion and message rejection preserve the draft (9.4s)
+ok 10 [webkit] › tests\web.spec.ts:653:1 › board outages leave settings accessible and allow a retry (5.5s)
+ok 1 [webkit] › tests\web.spec.ts:420:1 › private review allows withdrawal, explains declines and publishes only with a second person @isolated (38.7s)
+ok 2 [webkit] › tests\web.spec.ts:515:1 › switch groups, find a handle and take back a pending offer @isolated (43.0s)
+ok 3 [webkit] › tests\web.spec.ts:600:1 › two neighbors coordinate help through assignment, completion and feedback @isolated (16.2s)
+ok  1 [webkit] › tests\membership.spec.ts:20:1 › create an invitation-only group, redeem the code and verify empty states (30.7s)
+ok  2 [webkit] › tests\membership.spec.ts:67:1 › a resident appeals a suspension and a manager restores membership (27.5s)
+ok  3 [webkit] › tests\membership.spec.ts:103:1 › follow and unfollow from both entry points, report a reply and undo a block (19.4s)
+ok  4 [webkit] › tests\states.spec.ts:7:1 › a failed workspace load offers a retry (1.5s)
+ok  5 [webkit] › tests\states.spec.ts:15:1 › an expired session can start password reset or return to sign-in (3.6s)
+ok  6 [webkit] › tests\states.spec.ts:36:1 › composer entry points focus their respective inputs and keyboard dismissal works (9.1s)
+ok  7 [webkit] › tests\states.spec.ts:151:1 › a moderator sees pending, permanent and former members and can recover from outages (11.6s)
+ok  8 [webkit] › tests\states.spec.ts:207:1 › read through a long conversation after a network interruption (6.1s)
+ok  9 [webkit] › tests\states.spec.ts:250:1 › waitlist, rejected RSVP and an assignment with a hidden volunteer (6.6s)
+ok 10 [webkit] › tests\states.spec.ts:293:1 › feed pagination, filtering and missing author information (9.1s)
 
 Coverage across 33 application modules
-branches   1220/1319   92.49%
-functions   415/496   83.66%
-lines   1434/1530   93.72%
-statements   1572/1682   93.46%
+branches    1316/1316   100%
+functions   456/498   91.56%
+lines       1486/1531   97.06%
+statements  1634/1684   97.03%
 
-Exit status 1. Release requires 100% branch coverage in every application module.
+Exit status 0. All 33 application modules reached 100% measured branch coverage.
