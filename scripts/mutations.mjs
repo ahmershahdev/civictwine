@@ -9,6 +9,12 @@ const probes = [
   ['model', 'total >=', 'total >', 'RSVP positions'],
   ['commands', 'reason = line(500)', 'reason = line(501)', 'rejects invalid input'],
   ['commands', 'z.strictObject(', 'z.object(', 'rejects invalid input'],
+  ['commands', '.max(10000)', '.max(10001)', 'event capacity'],
+  ['commands', '.max(12)', '.max(13)', 'event capacity'],
+  ['commands', '!!a.reason', 'true', 'review decisions'],
+  ['commands', 'a.reason === undefined', 'true', 'review decisions'],
+  ['commands', '.positive()', '.nonnegative()', 'assignment IDs'],
+  ['commands', '2147483647', '2147483648', 'assignment IDs'],
   ['content', "'local',", "'exampleonly',", 'only accepts well-formed'],
 ]
 
